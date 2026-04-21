@@ -3,6 +3,7 @@
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InfoUserController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ResetController;
 use App\Http\Controllers\SessionsController;
@@ -57,9 +58,13 @@ Route::group(['middleware' => 'auth'], function () {
 		return view('static-sign-in');
 	})->name('sign-in');
 
-    Route::get('static-sign-up', function () {
-		return view('static-sign-up');
+	Route::get('static-sign-up', function () {
+			return view('static-sign-up');
 	})->name('sign-up');
+
+    Route::prefix('admin')->group(function () {
+        Route::get('sections/{name}/edit', [PageController::class, 'edit']);
+    });
 
     Route::get('/logout', [SessionsController::class, 'destroy']);
 	Route::get('/user-profile', [InfoUserController::class, 'create']);
