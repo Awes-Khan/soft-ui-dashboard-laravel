@@ -5,13 +5,12 @@
 	$startInEdit = $errors->any();
 	$meta = is_array($section->meta) ? $section->meta : [];
 	$cta_text = old('meta.cta_text', $meta['cta_text'] ?? '');
+	$selectedIds = $meta['featured_interviews'] ?? [];
   @endphp
 
   <div class="container-fluid py-4">
 	@if (session('success'))
-	  <div class="alert alert-success text-white" role="alert">
-		{{ session('success') }}
-	  </div>
+	  <div class="alert alert-success text-white" role="alert">{{ session('success') }}</div>
 	@endif
 
 	<div class="row">
@@ -19,7 +18,7 @@
 		<div class="card">
 		  <div class="card-header pb-0 d-flex align-items-center">
 			<div>
-			  <h6 class="mb-0 text-capitalize">Interviews section</h6>
+			  <h6 class="mb-0">Interviews section</h6>
 			  <p class="text-sm mb-0">View mode (click Edit to modify)</p>
 			</div>
 			<div class="ms-auto">
@@ -32,63 +31,105 @@
 			  @csrf
 			  @method('PUT')
 
-			  <div class="row g-3">
-				<div class="col-12">
-				  <div class="form-group">
-					<label for="title" class="form-control-label">Title</label>
-					<input
-					  id="title"
-					  name="title"
-					  type="text"
-					  class="form-control @error('title') is-invalid @enderror js-editable"
-					  value="{{ old('title', $section->title) }}"
-					  {{ $startInEdit ? '' : 'disabled' }}
-					/>
-					@error('title')
-					  <div class="invalid-feedback">{{ $message }}</div>
-					@enderror
-				  </div>
-				</div>
+			  <div class="row">
+				<div class="col-md-6">
+				  <div class="card p-3 mb-3">
+					<h6 class="mb-2">Header Content</h6>
 
-				<div class="col-12">
-				  <div class="form-group">
-					<label for="content" class="form-control-label">Content</label>
-					<textarea
-					  id="content"
-					  name="content"
-					  rows="5"
-					  class="form-control @error('content') is-invalid @enderror js-editable"
-					  {{ $startInEdit ? '' : 'disabled' }}
-					>{{ old('content', $section->content) }}</textarea>
-					@error('content')
-					  <div class="invalid-feedback">{{ $message }}</div>
-					@enderror
+					<div class="mb-3">
+					  <label class="form-control-label">Title</label>
+					  <input name="title" type="text" class="form-control js-editable @error('title') is-invalid @enderror" value="{{ old('title', $section->title) }}" {{ $startInEdit ? '' : 'disabled' }} />
+					  @error('title')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					</div>
+
+					<div class="mb-3">
+					  <label class="form-control-label">Content</label>
+					  <textarea name="content" rows="5" class="form-control js-editable @error('content') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }}>{{ old('content', $section->content) }}</textarea>
+					  @error('content')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					</div>
+
+					<div class="mb-3">
+					  <label class="form-control-label">CTA Text</label>
+					  <input name="meta[cta_text]" type="text" class="form-control js-editable @error('meta.cta_text') is-invalid @enderror" value="{{ $cta_text }}" {{ $startInEdit ? '' : 'disabled' }} />
+					  @error('meta.cta_text')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					</div>
 				  </div>
 				</div>
 
 				<div class="col-md-6">
-				  <div class="form-group">
-					<label for="meta_cta_text" class="form-control-label">CTA Text</label>
-					<input
-					  id="meta_cta_text"
-					  name="meta[cta_text]"
-					  type="text"
-					  class="form-control @error('meta.cta_text') is-invalid @enderror js-editable"
-					  value="{{ $cta_text }}"
-					  {{ $startInEdit ? '' : 'disabled' }}
-					/>
-					@error('meta.cta_text')
-					  <div class="invalid-feedback">{{ $message }}</div>
-					@enderror
+				  <div class="card p-3 mb-3">
+					<h6 class="mb-2">Featured Interviews for Home Page</h6>
+					<p class="text-xs text-secondary">Select and order up to 6 interviews for homepage</p>
+
+					<div class="row">
+					  <div class="col-12">
+						<div class="mb-2">
+						  <label class="form-control-label">Available Interviews</label>
+						  <div id="available-list" class="d-flex flex-column gap-2" style="max-height:360px;overflow:auto;">
+							@foreach($interviews as $iv)
+							  @php $isSelected = in_array($iv->id, $selectedIds); @endphp
+							  <div class="card p-2 d-flex align-items-center available-item {{ $isSelected ? 'opacity-50' : '' }}" data-id="{{ $iv->id }}" style="cursor:pointer;">
+								<div class="d-flex align-items-center w-100">
+								  <div style="width:56px;height:56px;flex-shrink:0;">
+									@if(!empty($iv->thumbnail))
+									  <img src="{{ asset('storage/' . ltrim($iv->thumbnail,'/')) }}" alt="thumb" class="img-fluid border-radius-lg" style="max-height:56px;" />
+									@else
+									  <div class="bg-light border" style="width:56px;height:56px;border-radius:6px"></div>
+									@endif
+								  </div>
+								  <div class="ms-3">
+									<div class="fw-600">{{ $iv->title }}</div>
+									<div class="text-xs text-secondary">{{ $iv->speaker_name ?? '' }}</div>
+								  </div>
+								  <div class="ms-auto text-xs text-secondary">{{ $isSelected ? 'Selected' : 'Click to add' }}</div>
+								</div>
+							  </div>
+							@endforeach
+						  </div>
+						</div>
+					  </div>
+
+					  <div class="col-12 mt-3">
+						<label class="form-control-label">Selected (drag to reorder)</label>
+						<div id="featured-selected" class="mt-2" style="min-height:120px;">
+						  @foreach($selectedIds as $sid)
+							@php $item = $interviews->firstWhere('id', $sid); @endphp
+							@if($item)
+							  <div class="card p-2 mb-2 d-flex align-items-center selected-item" data-id="{{ $item->id }}" draggable="false">
+								<div class="d-flex align-items-center w-100">
+								  <div style="width:56px;height:56px;flex-shrink:0;">
+									@if(!empty($item->thumbnail))
+									  <img src="{{ asset('storage/' . ltrim($item->thumbnail,'/')) }}" alt="thumb" class="img-fluid border-radius-lg" style="max-height:56px;" />
+									@else
+									  <div class="bg-light border" style="width:56px;height:56px;border-radius:6px"></div>
+									@endif
+								  </div>
+								  <div class="ms-3">
+									<div class="fw-600">{{ $item->title }}</div>
+									<div class="text-xs text-secondary">{{ $item->speaker_name ?? '' }}</div>
+								  </div>
+								  <div class="ms-auto d-flex align-items-center gap-2">
+									<button type="button" class="btn btn-sm btn-outline-danger remove-selected d-none">Remove</button>
+								  </div>
+								</div>
+								<input type="hidden" name="meta[featured_interviews][]" value="{{ $item->id }}" />
+							  </div>
+							@endif
+						  @endforeach
+						</div>
+						<div class="text-xs text-secondary mt-1" id="featured-helper">Select and order up to 6 interviews for homepage</div>
+					  </div>
+					</div>
+
 				  </div>
 				</div>
-
 			  </div>
 
 			  <div class="d-flex justify-content-end gap-2 mt-3 {{ $startInEdit ? '' : 'd-none' }}" id="interviews-actions">
 				<button type="submit" class="btn bg-gradient-success mb-0">Save</button>
 				<button type="button" id="interviews-cancel-btn" class="btn btn-outline-secondary mb-0">Cancel</button>
 			  </div>
+
 			</form>
 		  </div>
 		</div>
@@ -98,37 +139,74 @@
 
   <script src="{{ asset('js/admin-sections.js') }}"></script>
   <script>
-	// Interviews header JS
-	// - toggles edit mode for simple header fields
-	// - supports Cancel to revert unsaved changes
 	document.addEventListener('DOMContentLoaded', function () {
 	  var form = document.getElementById('interviews-form'); if (!form) return;
 	  var editBtn = document.getElementById('interviews-edit-btn');
 	  var cancelBtn = document.getElementById('interviews-cancel-btn');
 	  var actions = document.getElementById('interviews-actions');
-	  var editable = [].slice.call(form.querySelectorAll('.js-editable'));
+	  var availableList = document.getElementById('available-list');
+	  var selectedList = document.getElementById('featured-selected');
 
-	  // snapshot primitive values by name (files are ignored)
-	  var original = {};
-	  editable.forEach(function (el) { original[el.name] = (el.type === 'file') ? null : el.value; });
+	  // initialize SectionEditor to handle common edit/cancel behavior and snapshot
+	  var editor = new SectionEditor({
+		formSelector: '#interviews-form',
+		editBtnSelector: '#interviews-edit-btn',
+		cancelBtnSelector: '#interviews-cancel-btn',
+		actionsSelector: '#interviews-actions',
+		containerSelector: '#featured-selected',
+		wrapperClass: 'selected-item',
+		startInEdit: {{ $startInEdit ? 'true' : 'false' }}
+	  });
+	  editor.init();
 
-	  // toggle inputs and action visibility
-	  function setEditMode(enabled) {
-		editable.forEach(function (el) { el.disabled = !enabled; });
-		if (editBtn) editBtn.classList.toggle('d-none', enabled);
-		if (actions) actions.classList.toggle('d-none', !enabled);
+	  function selectedCount() { return selectedList.querySelectorAll('.selected-item').length; }
+
+	  function addToSelected(avEl) {
+		if (selectedCount() >= 6) { alert('You can select up to 6 interviews'); return; }
+		var id = avEl.getAttribute('data-id'); if (!id) return;
+		if (selectedList.querySelector('[data-id="' + id + '"]')) return;
+
+		var clone = avEl.cloneNode(true);
+		clone.classList.remove('available-item'); clone.classList.add('selected-item'); clone.classList.remove('opacity-50');
+		clone.style.cursor = 'grab'; clone.setAttribute('draggable', 'true');
+
+		var removeBtn = document.createElement('button'); removeBtn.type='button'; removeBtn.className='btn btn-sm btn-outline-danger remove-selected'; removeBtn.textContent='Remove';
+		removeBtn.classList.remove('d-none');
+		var input = document.createElement('input'); input.type = 'hidden'; input.name = 'meta[featured_interviews][]'; input.value = id;
+		var msAuto = clone.querySelector('.ms-auto'); if (msAuto) msAuto.prepend(removeBtn);
+		clone.appendChild(input);
+
+		selectedList.appendChild(clone);
+		avEl.classList.add('opacity-50');
+		bindSelectedInteractions();
 	  }
 
-	  // revert non-file inputs
-	  function resetForm() {
-		editable.forEach(function (el) { if (el.type === 'file') { el.value = ''; return; } if (typeof original[el.name] !== 'undefined') el.value = original[el.name]; });
+	  function removeSelected(el) { var id = el.getAttribute('data-id'); var avail = availableList.querySelector('[data-id="' + id + '"]'); if (avail) avail.classList.remove('opacity-50'); el.parentNode.removeChild(el); }
+
+	  function bindAvailable() { var items = availableList.querySelectorAll('.available-item'); items.forEach(function (it) { it.removeEventListener('click', availableClick); it.addEventListener('click', availableClick); }); }
+	  function availableClick(e) { if (document.getElementById('interviews-actions').classList.contains('d-none')) return; addToSelected(e.currentTarget); }
+
+	  function bindSelectedInteractions() {
+		var items = selectedList.querySelectorAll('.selected-item');
+		items.forEach(function (it) {
+		  var rem = it.querySelector('.remove-selected'); if (rem) { rem.removeEventListener('click', function () {}); rem.addEventListener('click', function () { removeSelected(it); }); }
+		  it.addEventListener('dragstart', function (ev) { ev.dataTransfer.setData('text/plain', it.getAttribute('data-id')); it.classList.add('dragging'); });
+		  it.addEventListener('dragend', function (ev) { it.classList.remove('dragging'); });
+		});
+		selectedList.removeEventListener('dragover', selectedDragOver); selectedList.removeEventListener('drop', selectedDrop);
+		selectedList.addEventListener('dragover', selectedDragOver); selectedList.addEventListener('drop', selectedDrop);
 	  }
 
-	  if (editBtn) editBtn.addEventListener('click', function () { setEditMode(true); });
-	  if (cancelBtn) cancelBtn.addEventListener('click', function () { resetForm(); setEditMode(false); });
+	  function selectedDragOver(e) { e.preventDefault(); var target = e.target.closest('.selected-item'); if (!target) return; target.classList.add('drag-over'); }
+	  function selectedDrop(e) { e.preventDefault(); var id = e.dataTransfer.getData('text/plain'); var dragged = selectedList.querySelector('[data-id="' + id + '"]'); if (!dragged) return; var target = e.target.closest('.selected-item'); if (!target || target === dragged) return; selectedList.insertBefore(dragged, target); selectedList.querySelectorAll('.selected-item').forEach(function (el) { el.classList.remove('drag-over'); }); }
 
-	  setEditMode({{ $startInEdit ? 'true' : 'false' }});
+	  form.addEventListener('submit', function (e) { if (selectedCount() > 6) { e.preventDefault(); alert('Please select no more than 6 interviews.'); return false; } });
+
+	  if (editBtn) editBtn.addEventListener('click', function () { setTimeout(function(){ bindAvailable(); bindSelectedInteractions(); }, 50); });
+	  if (cancelBtn) cancelBtn.addEventListener('click', function () { setTimeout(function(){ bindAvailable(); bindSelectedInteractions(); }, 50); });
+
+	  bindAvailable(); bindSelectedInteractions();
 	});
   </script>
-@endsection
 
+@endsection

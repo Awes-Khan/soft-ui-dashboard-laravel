@@ -116,7 +116,6 @@
 
   <script src="{{ asset('js/admin-sections.js') }}"></script>
   <script>
-    <script>
       // About section JS
       // - toggles edit mode
       // - shows image preview on file select

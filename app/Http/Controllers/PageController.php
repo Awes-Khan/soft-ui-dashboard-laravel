@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Section;
+use App\Models\Interview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 
@@ -12,6 +13,12 @@ class PageController extends Controller
     {
         $section = Section::firstOrCreate(['name' => $name]);
         $view = View::exists("admin.sections.$name") ? "admin.sections.$name" : 'admin.sections.edit';
+
+        // If editing the interviews section, also load all interviews so blade can map selections
+        if ($name === 'interviews') {
+            $interviews = Interview::orderBy('created_at', 'desc')->get();
+            return view($view, compact('section', 'name', 'interviews'));
+        }
 
         return view($view, compact('section', 'name'));
     }
@@ -24,7 +31,7 @@ class PageController extends Controller
         // get or create the section row
         $section = Section::firstOrCreate(['name' => $name]);
 
-        // simple, clear updates for title and content only when they are present in the request
+        // update title/content only when provided
         if ($request->exists('title')) {
             $section->title = $validated['title'] ?? null;
         }
@@ -32,85 +39,108 @@ class PageController extends Controller
             $section->content = $validated['content'] ?? null;
         }
 
-        // merge incoming meta with existing meta so we dont accidentally wipe other keys
-        $meta = array_merge(is_array($section->meta) ? $section->meta : [], $validated['meta'] ?? []);
+        // start with existing meta (so we don't accidentally wipe stored values like image paths)
+        $meta = is_array($section->meta) ? $section->meta : [];
 
-        // small helper to store files and return path. keeps code DRY.
+        // merge incoming validated meta carefully
+        // - merge top-level keys normally
+        // - for 'cards' (numeric array) merge per-index so existing card background paths are preserved
+        if (!empty($validated['meta'])) {
+            $validatedMeta = $validated['meta'];
+
+            // extract cards if present so we can merge them per-index
+            $validatedCards = [];
+            if (isset($validatedMeta['cards']) && is_array($validatedMeta['cards'])) {
+                $validatedCards = $validatedMeta['cards'];
+                unset($validatedMeta['cards']);
+            }
+
+            // merge non-cards meta keys
+            if (!empty($validatedMeta)) {
+                $meta = array_merge($meta, $validatedMeta);
+            }
+
+            // merge cards per index, preserving existing keys (like 'background') when not provided
+            foreach ($validatedCards as $i => $cardVals) {
+                if (!isset($meta['cards']) || !is_array($meta['cards'])) {
+                    $meta['cards'] = [];
+                }
+                if (!isset($meta['cards'][$i]) || !is_array($meta['cards'][$i])) {
+                    $meta['cards'][$i] = [];
+                }
+
+                // merge incoming card fields on top of existing card entry
+                $meta['cards'][$i] = array_merge($meta['cards'][$i], is_array($cardVals) ? $cardVals : []);
+            }
+        }
+
+        // simple file storage helper (public disk)
         $storeFile = function ($file, $path) {
             try {
                 return $file->store($path, 'public');
             } catch (\Exception $e) {
-                // if storing fails, just return null. caller can decide what to do
                 return null;
             }
         };
 
-        // handle main image upload (About / generic image)
-        if ($request->hasFile('image')) {
-            $p = $storeFile($request->file('image'), 'sections');
-            if ($p) $section->background_image = $p;
-        }
+        // ---------- Section-specific handling (simple if / elseif ladder) ----------
+        // Sections sequence (for readability): Landing, Partnership, About, Insights, Interviews, Resources
 
-        // handle background video
-        if ($request->hasFile('video')) {
-            $p = $storeFile($request->file('video'), 'sections/videos');
-            if ($p) {
-                $section->background_video = $p;
-                $meta['video_url'] = $p;
+        // LANDING: main landing section (same role as previous 'hero') - generic media handling
+        if ($name === 'landing') {
+            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['video_url'] = $p; } }
+            if ($request->hasFile('end_image')) { $p = $storeFile($request->file('end_image'), 'sections'); if ($p) $meta['end_image'] = $p; }
+            // legacy media picker support
+            if ($request->hasFile('media')) {
+                $file = $request->file('media');
+                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
+                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $section->background_video = $p; $section->background_image = null; } }
+                else { $p = $storeFile($file, 'sections'); if ($p) { $section->background_image = $p; $section->background_video = null; } }
             }
-        }
 
-        // end image (saved inside meta)
-        if ($request->hasFile('end_image')) {
-            $p = $storeFile($request->file('end_image'), 'sections');
-            if ($p) $meta['end_image'] = $p;
-        }
+        // PARTNERSHIP: image, video and end_image specific uploads
+        } elseif ($name === 'partnership') {
+            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['video_url'] = $p; } }
+            if ($request->hasFile('end_image')) { $p = $storeFile($request->file('end_image'), 'sections'); if ($p) $meta['end_image'] = $p; }
 
-        // Handle per-card uploaded files that come under meta[cards][i][background_file]
-        // Request->file('meta') returns nested arrays for inputs named meta[...] with files
-        $metaFiles = $request->file('meta') ?? null;
-        if (is_array($metaFiles) && !empty($metaFiles['cards']) && is_array($metaFiles['cards'])) {
-            foreach ($metaFiles['cards'] as $index => $cardFiles) {
-                if (is_array($cardFiles) && !empty($cardFiles['background_file'])) {
-                    $file = $cardFiles['background_file'];
-                    $p = $storeFile($file, 'sections/resources');
-                    if (!$p) continue; // skip if storing failed
+        // ABOUT: small page with an optional background image
+        } elseif ($name === 'about') {
+            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
 
-                    // ensure meta.cards exists and is an array
-                    if (!isset($meta['cards']) || !is_array($meta['cards'])) {
-                        $meta['cards'] = [];
+        // INSIGHTS: mostly meta.cards (no media by default) - nothing special here, meta already merged above
+        } elseif ($name === 'insights') {
+            // no server-side file handling required for insights; meta[cards] saved from validated input
+            ;
+
+        // INTERVIEWS: normalize featured_interviews array and cap to 6
+        } elseif ($name === 'interviews') {
+            if (isset($meta['featured_interviews']) && is_array($meta['featured_interviews'])) {
+                $ids = array_values(array_filter(array_map('intval', $meta['featured_interviews'])));
+                $meta['featured_interviews'] = array_slice($ids, 0, 6);
+            }
+
+        // RESOURCES: per-card background uploads (meta.cards[*][background_file])
+        } elseif ($name === 'resources') {
+            $metaFiles = $request->file('meta') ?? null;
+            if (is_array($metaFiles) && !empty($metaFiles['cards']) && is_array($metaFiles['cards'])) {
+                foreach ($metaFiles['cards'] as $index => $cardFiles) {
+                    if (is_array($cardFiles) && !empty($cardFiles['background_file'])) {
+                        $file = $cardFiles['background_file'];
+                        $p = $storeFile($file, 'sections/resources');
+                        if (!$p) continue;
+                        if (!isset($meta['cards']) || !is_array($meta['cards'])) $meta['cards'] = [];
+                        if (!isset($meta['cards'][$index]) || !is_array($meta['cards'][$index])) $meta['cards'][$index] = [];
+                        $meta['cards'][$index]['background'] = $p;
                     }
-                    if (!isset($meta['cards'][$index]) || !is_array($meta['cards'][$index])) {
-                        $meta['cards'][$index] = [];
-                    }
-
-                    // write stored path into card background key so blades can show it
-                    $meta['cards'][$index]['background'] = $p;
                 }
             }
+            // also allow a main image for resources
+            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
         }
 
-        // Backward-compatible handler for the existing hero media picker.
-        if ($request->hasFile('media')) {
-            $file = $request->file('media');
-            $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
-
-            if ($isVideo) {
-                $p = $storeFile($file, 'sections/videos');
-                if ($p) {
-                    $section->background_video = $p;
-                    $section->background_image = null;
-                }
-            } else {
-                $p = $storeFile($file, 'sections');
-                if ($p) {
-                    $section->background_image = $p;
-                    $section->background_video = null;
-                }
-            }
-        }
-
-        // commit meta and save
+        // write meta and save the section
         $section->meta = empty($meta) ? null : $meta;
         $section->save();
 
@@ -126,9 +156,13 @@ class PageController extends Controller
             'meta.*' => ['nullable'],
             'meta.cards' => ['nullable', 'array'],
             'meta.cards.*.title' => ['nullable', 'string', 'max:255'],
+            'meta.cards.*.value' => ['nullable', 'string'],
+            'meta.cards.*.text' => ['nullable', 'string'],
             'meta.cards.*.description' => ['nullable', 'string'],
             'meta.cards.*.background' => ['nullable', 'string'],
             'meta.cards.*.background_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
+            'meta.featured_interviews' => ['nullable', 'array'],
+            'meta.featured_interviews.*' => ['integer'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg', 'max:51200'],
             'end_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
