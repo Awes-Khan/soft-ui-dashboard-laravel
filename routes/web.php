@@ -64,6 +64,7 @@ Route::group(['middleware' => 'auth'], function () {
 
     Route::prefix('admin')->group(function () {
         Route::get('sections/{name}/edit', [PageController::class, 'edit']);
+        Route::put('sections/{name}', [PageController::class, 'update']);
     });
 
     Route::get('/logout', [SessionsController::class, 'destroy']);

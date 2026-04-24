@@ -18,7 +18,8 @@ class CreateSectionsTable extends Migration
             $table->string('name')->unique();
             $table->string('title')->nullable();
             $table->text('content')->nullable();
-            $table->string('image')->nullable();
+            $table->string('background_image')->nullable();
+            $table->string('background_video')->nullable();
             $table->json('meta')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
@@ -35,4 +36,3 @@ class CreateSectionsTable extends Migration
         Schema::dropIfExists('sections');
     }
 }
-

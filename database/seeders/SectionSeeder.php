@@ -14,9 +14,8 @@ class SectionSeeder extends Seeder
      */
     public function run()
     {
-        foreach (['hero', 'partnership', 'about', 'insights'] as $name) {
+        foreach (['landing', 'partnership', 'about', 'insights'] as $name) {
             Section::firstOrCreate(['name' => $name]);
         }
     }
 }
-

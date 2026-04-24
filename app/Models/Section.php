@@ -13,7 +13,8 @@ class Section extends Model
         'name',
         'title',
         'content',
-        'image',
+        'background_image',
+        'background_video',
         'meta',
         'is_active',
     ];

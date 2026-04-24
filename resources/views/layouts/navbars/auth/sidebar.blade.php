@@ -3,13 +3,14 @@
   <div class="sidenav-header">
     <i class="fas fa-times p-3 cursor-pointer text-secondary opacity-5 position-absolute end-0 top-0 d-none d-xl-none" aria-hidden="true" id="iconSidenav"></i>
     <a class="align-items-center d-flex m-0 navbar-brand text-wrap" href="{{ route('dashboard') }}">
-        <img src="../assets/img/logo-ct.png" class="navbar-brand-img h-100" alt="...">
-        <span class="ms-3 font-weight-bold">Soft UI Dashboard Laravel</span>
+	        <img src="{{ asset('assets/img/logo-ct.png') }}" class="navbar-brand-img h-100" alt="...">
+        <span class="ms-3 font-weight-bold">Admin Dashboard</span>
     </a>
   </div>
   <hr class="horizontal dark mt-0">
-  <div class="collapse navbar-collapse  w-auto" id="sidenav-collapse-main">
-    <ul class="navbar-nav">
+  <div class="collapse navbar-collapse px-0 w-auto max-height-vh-100 h-100" id="sidenav-collapse-main">
+    <div id="sidenav-scrollbar" class="h-100">
+      <ul class="navbar-nav">
       <li class="nav-item">
         <a class="nav-link {{ (Request::is('dashboard') ? 'active' : '') }}" href="{{ url('dashboard') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
@@ -30,6 +31,64 @@
           <span class="nav-link-text ms-1">Dashboard</span>
         </a>
       </li>
+
+	      @php
+	        $editHomeActive = Request::is('admin/sections/*');
+	        $homeSections = [
+	          'landing' => 'Landing',
+	          'partnership' => 'Partnership',
+	          'about' => 'About',
+	          'insights' => 'Insights',
+	          'interviews' => 'Interviews',
+          'resources' => 'Resources',
+        ];
+      @endphp
+
+	      <li class="nav-item">
+	        <a class="nav-link {{ (Request::is('admin/sections/*') ? 'active' : '') }}" data-bs-toggle="collapse" href="#edit-home-page" role="button"
+	          aria-expanded="{{ ($editHomeActive ? 'true' : 'false') }}" aria-controls="edit-home-page">
+	          <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
+            <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg"
+              xmlns:xlink="http://www.w3.org/1999/xlink">
+              <title>edit</title>
+              <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                <g transform="translate(-1869.000000, -293.000000)" fill="#FFFFFF" fill-rule="nonzero">
+                  <g transform="translate(1716.000000, 291.000000)">
+                    <g transform="translate(153.000000, 2.000000)">
+                      <path class="color-background opacity-6"
+                        d="M33.7,0.8 L41.2,8.3 C42.3,9.4 42.3,11.2 41.2,12.3 L14.6,38.9 L3.1,41.1 C1.5,41.4 0,39.9 0.3,38.3 L2.5,26.8 L29.7,0.8 C30.8,-0.3 32.6,-0.3 33.7,0.8 Z">
+                      </path>
+                      <path class="color-background"
+                        d="M32.2,6.1 L36,9.9 L14.1,31.8 L10.3,31.8 L10.3,28 L32.2,6.1 Z">
+                      </path>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </svg>
+	          </div>
+	          <span class="nav-link-text ms-1">Edit Home Page</span>
+	          <div class="ms-auto text-end">
+	            <i class="fas fa-chevron-down text-xs"></i>
+	          </div>
+	        </a>
+
+	        <div class="collapse {{ ($editHomeActive ? 'show' : '') }}" id="edit-home-page">
+	          <ul class="nav nav-sm flex-column ms-4 mt-1 ps-3 border-start border-secondary border-opacity-25 list-unstyled">
+	            @foreach ($homeSections as $name => $label)
+	              @php $childActive = Request::is('admin/sections/' . $name . '/edit'); @endphp
+	              <li class="nav-item">
+	                <a class="nav-link py-1 {{ ($childActive ? 'active' : '') }}" href="{{ url('admin/sections/' . $name . '/edit') }}">
+	                  <span class="sidenav-mini-icon text-xs">{{ strtoupper(substr($label, 0, 1)) }}</span>
+	                  <span class="sidenav-normal ms-2">{{ $label }}</span>
+	                </a>
+	              </li>
+	            @endforeach
+	          </ul>
+	        </div>
+      </li>
+<!-- Will enable the sidebar menus when required -->
+<!--       
       <li class="nav-item mt-2">
         <h6 class="ps-4 ms-2 text-uppercase text-xs font-weight-bolder opacity-6">Laravel Examples</h6>
       </li>
@@ -212,26 +271,9 @@
           </div>
           <span class="nav-link-text ms-1">Sign Up</span>
         </a>
-      </li>
-      <li class="nav-link mb-0">
-        <a href="https://www.creative-tim.com/product/soft-ui-dashboard-pro-laravel" class="btn btn-primary btn-md active px-5 text-white" target="_blank" role="button" aria-pressed="true">
-            Upgrade to PRO</a>
-      </li>
-    </ul>
-  </div>
-  <div class="sidenav-footer mx-3 ">
-    <div class="card card-background shadow-none card-background-mask-secondary" id="sidenavCard">
-      <div class="full-background" style="background-image: url('../assets/img/curved-images/white-curved.jpeg')"></div>
-      <div class="card-body text-start p-3 w-100">
-        <div class="icon icon-shape icon-sm bg-white shadow text-center mb-3 d-flex align-items-center justify-content-center border-radius-md">
-          <i class="ni ni-diamond text-dark text-gradient text-lg top-0" aria-hidden="true" id="sidenavCardIcon"></i>
-        </div>
-        <div class="docs-info">
-          <h6 class="text-white up mb-0">Need help?</h6>
-          <p class="text-xs font-weight-bold">Please check our docs</p>
-          <a href="/documentation/getting-started/overview.html" target="_blank" class="btn btn-white btn-sm w-100 mb-0">Documentation</a>
-        </div>
-      </div>
+	      </li>
+			    </ul> -->
+      </ul>
     </div>
-  </div>
+	  </div>
 </aside>
