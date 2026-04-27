@@ -44,7 +44,7 @@ class HomepageController extends Controller
                     'content' => $landing->content,
                     'image' => $urlFor($landing->background_image),
                     'video' => $urlFor($landing->background_video ?? ($meta['video_url'] ?? null)),
-                    'meta' => $meta,
+                    'search_placeholder' => $meta['search_placeholder'] ?? null,
                 ];
             }
 
@@ -59,7 +59,6 @@ class HomepageController extends Controller
                     'image' => $urlFor($part->background_image),
                     'video' => $urlFor($part->background_video ?? ($meta['video_url'] ?? null)),
                     'end_image' => $urlFor($meta['end_image'] ?? null),
-                    'meta' => $meta,
                 ];
             }
 
@@ -72,7 +71,6 @@ class HomepageController extends Controller
                     'title' => $aboutSec->title,
                     'content' => $aboutSec->content,
                     'image' => $urlFor($aboutSec->background_image),
-                    'meta' => $meta,
                 ];
             }
 
@@ -124,20 +122,33 @@ class HomepageController extends Controller
                         ->get()
                         ->keyBy('id');
 
-                    // preserve order from featuredIds
-                    foreach ($featuredIds as $id) {
-                        if ($items->has($id)) {
-                            $it = $items->get($id);
-                            $thumb = $it->thumbnail ?? null;
-                            if ($thumb && !preg_match('#^https?://#i', $thumb)) {
-                                $thumb = Storage::disk('public')->url(ltrim($thumb, '/'));
-                            }
-                            $video = $it->video_url ?? null;
-                            if ($video && !preg_match('#^https?://#i', $video)) {
-                                $video = Storage::disk('public')->url(ltrim($video, '/'));
-                            }
+                    // Build list preserving selection but allow sorting by per-interview featured_order
+                    $buffer = [];
+                    foreach ($featuredIds as $pos => $id) {
+                        if (! $items->has($id)) continue;
+                        $it = $items->get($id);
+                        $metaIt = is_array($it->meta) ? $it->meta : [];
+                        $order = isset($metaIt['featured_order']) ? intval($metaIt['featured_order']) : PHP_INT_MAX;
 
-                            $interviews['featured'][] = [
+                        $thumb = $it->thumbnail ?? null;
+                        if ($thumb && !preg_match('#^https?://#i', $thumb)) {
+                            $thumb = Storage::disk('public')->url(ltrim($thumb, '/'));
+                        }
+
+                        $vertical = $metaIt['vertical_thumbnail'] ?? null;
+                        if ($vertical && !preg_match('#^https?://#i', $vertical)) {
+                            $vertical = Storage::disk('public')->url(ltrim($vertical, '/'));
+                        }
+
+                        $video = $it->video_url ?? null;
+                        if ($video && !preg_match('#^https?://#i', $video)) {
+                            $video = Storage::disk('public')->url(ltrim($video, '/'));
+                        }
+
+                        $buffer[] = [
+                            'order' => $order,
+                            'pos' => $pos,
+                            'data' => [
                                 'id' => $it->id,
                                 'title' => $it->title,
                                 'slug' => $it->slug,
@@ -145,9 +156,22 @@ class HomepageController extends Controller
                                 'designation' => $it->designation,
                                 'description' => $it->description,
                                 'thumbnail' => $thumb,
+                                'vertical_thumbnail' => $vertical,
                                 'video_url' => $video,
-                            ];
-                        }
+                                // expose featured/order metadata for frontend
+                                'featured_order' => $order === PHP_INT_MAX ? null : $order,
+                            ],
+                        ];
+                    }
+
+                    // sort by order asc, then original position asc
+                    usort($buffer, function ($a, $b) {
+                        if ($a['order'] === $b['order']) return $a['pos'] <=> $b['pos'];
+                        return $a['order'] <=> $b['order'];
+                    });
+
+                    foreach ($buffer as $row) {
+                        $interviews['featured'][] = $row['data'];
                     }
                 }
             }
