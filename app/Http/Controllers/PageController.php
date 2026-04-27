@@ -6,6 +6,7 @@ use App\Models\Section;
 use App\Models\Interview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Cache;
 
 class PageController extends Controller
 {
@@ -110,10 +111,6 @@ class PageController extends Controller
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
 
         // INSIGHTS: mostly meta.cards (no media by default) - nothing special here, meta already merged above
-        } elseif ($name === 'insights') {
-            // no server-side file handling required for insights; meta[cards] saved from validated input
-            ;
-
         // INTERVIEWS: normalize featured_interviews array and cap to 6
         } elseif ($name === 'interviews') {
             if (isset($meta['featured_interviews']) && is_array($meta['featured_interviews'])) {
@@ -143,6 +140,9 @@ class PageController extends Controller
         // write meta and save the section
         $section->meta = empty($meta) ? null : $meta;
         $section->save();
+
+        // Invalidate homepage cache so API returns fresh content
+        try { Cache::forget('homepage:v1'); } catch (\Exception $e) { /* ignore cache errors */ }
 
         return back()->with('success', ucfirst($name) . ' section updated successfully.');
     }

@@ -17,3 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+// Public API: Homepage aggregate
+Route::get('v1/homepage', [\App\Http\Controllers\Api\V1\HomepageController::class, 'index']);
+
