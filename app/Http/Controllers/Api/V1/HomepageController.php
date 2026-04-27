@@ -177,7 +177,7 @@ class HomepageController extends Controller
             }
 
             return [
-                'hero' => $hero,
+                'landing' => $hero,
                 'partnership' => $partnership,
                 'about' => $about,
                 'insights' => $insights,
