@@ -12,6 +12,8 @@
   $cta_title = old('meta.cta.title', $ctaMeta['title'] ?? '');
   $cta_description = old('meta.cta.description', $ctaMeta['description'] ?? '');
   $cta_button_text = old('meta.cta.button_text', $ctaMeta['button_text'] ?? '');
+  $cta_button_url = old('meta.cta.button_url', $ctaMeta['button_url'] ?? '');
+
   @endphp
 
   {{-- simple: $startInEdit tells if we should open the form in edit mode (errors present)
@@ -40,7 +42,7 @@
 		  </div>
 
 		  <div class="card-body">
-			<form id="insights-form" action="{{ url('admin/sections/insights') }}" method="POST">
+			<form id="insights-form" action="{{ url('admin/sections/insights') }}" method="POST" enctype="multipart/form-data">
 			  @csrf
 			  @method('PUT')
 
@@ -60,6 +62,22 @@
 					@error('title')
 					  <div class="invalid-feedback">{{ $message }}</div>
 					@enderror
+				  </div>
+
+				  <div class="mb-3">
+					<label for="meta_video" class="form-control-label">Page background video</label>
+					<input
+					  id="meta_video"
+					  name="video"
+					  type="file"
+					  accept="video/*"
+					  class="form-control js-editable @error('video') is-invalid @enderror"
+					  {{ $startInEdit ? '' : 'disabled' }}
+					/>
+					@error('video')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					@if(!empty($section->background_video))
+					  <div class="mt-2"><a href="{{ asset('storage/' . ltrim($section->background_video,'/')) }}" target="_blank">Current Background video</a></div>
+					@endif
 				  </div>
 
 				  <div class="mt-3">
@@ -109,17 +127,36 @@
 						  <div class="invalid-feedback">{{ $message }}</div>
 						@enderror
 					  </div>
+                        <div>
+                            <label for="meta_cta_button_url" class="form-control-label">Button URL</label>
+                            <input
+                                id="meta_cta_button_url"
+                                name="meta[cta][button_url]"
+                                type="text"
+                                class="form-control js-editable @error('meta.cta.button_url') is-invalid @enderror"
+                                value="{{ $cta_button_url }}"
+                                {{ $startInEdit ? '' : 'disabled' }}
+                            />
+                            @error('meta.cta.button_url')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
 					</div>
 				  </div>
 				</div>
 
 				<div class="col-md-6">
 				  {{-- right column: cards list and add button --}}
-				  <div class="d-flex justify-content-end">
-					<button type="button" id="add-card-btn" class="btn btn-sm btn-outline-primary mb-3 {{ $startInEdit ? '' : 'd-none' }}">
-					  Add Card
-					</button>
-				  </div>
+						<div class="d-flex justify-content-end">
+							<button type="button" id="add-card-btn" class="btn btn-sm btn-outline-primary mb-3 {{ $startInEdit ? '' : 'd-none' }}">
+							  Add Card
+							</button>
+						  </div>
+
+						  <div class="mb-3">
+							<label class="form-control-label">Cards section title</label>
+							<input name="meta[cards_title]" type="text" class="form-control js-editable" value="{{ old('meta.cards_title', $meta['cards_title'] ?? '') }}" {{ $startInEdit ? '' : 'disabled' }} />
+						  </div>
 
 				  {{-- cards-container: each card is rendered inside .insight-card-wrapper
 					   Inputs for cards are named meta[cards][i][value|text] so controller gets them

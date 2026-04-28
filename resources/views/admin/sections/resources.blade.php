@@ -6,6 +6,9 @@
 	$meta = is_array($section->meta) ? $section->meta : [];
 	$oldMeta = old('meta', []);
 	$cards = $oldMeta['cards'] ?? ($meta['cards'] ?? []);
+    $ctaMeta = is_array($meta['cta'] ?? null) ? $meta['cta'] : [];
+	$cta_button_text = old('meta.cta.button_text', $ctaMeta['button_text'] ?? '');
+	$cta_button_url = old('meta.cta.button_url', $ctaMeta['button_url'] ?? '');
   @endphp
 
   <div class="container-fluid py-4">
@@ -38,6 +41,56 @@
 					<input id="title" name="title" type="text" class="form-control @error('title') is-invalid @enderror js-editable"
 						   value="{{ old('title', $section->title) }}" {{ $startInEdit ? '' : 'disabled' }} />
 					@error('title')<div class="invalid-feedback">{{ $message }}</div>@enderror
+				  </div>
+				</div>
+                  <div class="col-12">
+                      <div class="form-group">
+                          <label for="content" class="form-control-label">Description</label>
+                          <input id="content" name="content" type="text" class="form-control @error('content') is-invalid @enderror js-editable"
+                                 value="{{ old('content', $section->content) }}" {{ $startInEdit ? '' : 'disabled' }} />
+                          @error('content')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                      </div>
+                  </div>
+				  <div class="col-12">
+					<div class="mb-3">
+					  <label class="form-control-label">Background video</label>
+					  <input type="file" name="video" accept="video/*" class="form-control js-editable @error('video') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }} />
+					  <div class="form-text text-xs text-muted">Upload a background video for the resources section.</div>
+					  @error('video')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					  @if(!empty($section->background_video))
+						<div class="mt-2"><a href="{{ asset('storage/' . ltrim($section->background_video,'/')) }}" target="_blank">Current Background Video</a></div>
+					  @endif
+					</div>
+				  </div>
+
+				<div class="col-12">
+				  <div class="card border p-3">
+					<h6 class="mb-3">Button Section</h6>
+					<div class="mb-3">
+					  <label for="meta_cta_button_text" class="form-control-label">Button Text</label>
+					  <input
+						id="meta_cta_button_text"
+						name="meta[cta][button_text]"
+						type="text"
+						class="form-control js-editable @error('meta.cta.button_text') is-invalid @enderror"
+						value="{{ $cta_button_text }}"
+						{{ $startInEdit ? '' : 'disabled' }}
+					  />
+					  @error('meta.cta.button_text')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					</div>
+
+					<div>
+					  <label for="meta_cta_button_url" class="form-control-label">Button URL</label>
+					  <input
+						id="meta_cta_button_url"
+						name="meta[cta][button_url]"
+						type="text"
+						class="form-control js-editable @error('meta.cta.button_url') is-invalid @enderror"
+						value="{{ $cta_button_url }}"
+						{{ $startInEdit ? '' : 'disabled' }}
+					  />
+					  @error('meta.cta.button_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					</div>
 				  </div>
 				</div>
 

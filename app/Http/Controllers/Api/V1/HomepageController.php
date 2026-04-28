@@ -108,6 +108,7 @@ class HomepageController extends Controller
                     'title' => $iv->title,
                     'content' => $iv->content,
                     'cta_text' => $meta['cta_text'] ?? null,
+                    'cta_url' => $meta['cta_url'] ?? null,
                 ];
 
                 $featuredIds = [];
@@ -195,6 +196,8 @@ class HomepageController extends Controller
                 $resources = [
                     'title' => $rs->title,
                     'content' => $rs->content,
+                    'button_text' => $meta['cta']['button_text'] ?? null,
+                    'button_url' => $meta['cta']['button_url'] ?? null,
                     'image' => $urlFor($rs->background_image),
                     'cards' => $cards,
                 ];

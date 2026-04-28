@@ -5,6 +5,7 @@
 	$startInEdit = $errors->any();
 	$meta = is_array($section->meta) ? $section->meta : [];
 	$cta_text = old('meta.cta_text', $meta['cta_text'] ?? '');
+	$cta_url = old('meta.cta_url', $meta['cta_url'] ?? '');
 	$selectedIds = $meta['featured_interviews'] ?? [];
   @endphp
 
@@ -27,7 +28,7 @@
 		  </div>
 
 		  <div class="card-body">
-			<form id="interviews-form" action="{{ url('admin/sections/interviews') }}" method="POST">
+			<form id="interviews-form" action="{{ url('admin/sections/interviews') }}" method="POST" enctype="multipart/form-data">
 			  @csrf
 			  @method('PUT')
 
@@ -53,6 +54,21 @@
 					  <input name="meta[cta_text]" type="text" class="form-control js-editable @error('meta.cta_text') is-invalid @enderror" value="{{ $cta_text }}" {{ $startInEdit ? '' : 'disabled' }} />
 					  @error('meta.cta_text')<div class="invalid-feedback">{{ $message }}</div>@enderror
 					</div>
+
+                      <div class="mb-3">
+                          <label class="form-control-label">CTA URL</label>
+                          <input name="meta[cta_url]" type="text" class="form-control js-editable @error('meta.cta_url') is-invalid @enderror" value="{{ $cta_url }}" {{ $startInEdit ? '' : 'disabled' }} />
+                          @error('meta.cta_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                      </div>
+					  <div class="mb-3">
+						<label class="form-control-label">Page background image</label>
+						<input type="file" name="image" accept="image/*" class="form-control js-editable @error('image') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }} />
+						<div class="form-text text-xs text-muted">Upload a background image for the Interviews section.</div>
+						@error('image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+						@if(!empty($section->background_image))
+						  <div class="mt-2"><img src="{{ asset('storage/' . ltrim($section->background_image,'/')) }}" style="max-width:200px;" alt="current background" /></div>
+						@endif
+					  </div>
 				  </div>
 				</div>
 

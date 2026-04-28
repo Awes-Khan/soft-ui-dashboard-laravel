@@ -110,9 +110,16 @@ class PageController extends Controller
         } elseif ($name === 'about') {
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
 
-        // INSIGHTS: mostly meta.cards (no media by default) - nothing special here, meta already merged above
+        // INSIGHTS: allow optional page background video upload stored to meta.video_url
+        } elseif ($name === 'insights') {
+            // store insights page background video as section background_video
+            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
+
         // INTERVIEWS: normalize featured_interviews array and cap to 6
         } elseif ($name === 'interviews') {
+            // store main background image for interviews section if provided
+            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+
             if (isset($meta['featured_interviews']) && is_array($meta['featured_interviews'])) {
                 $ids = array_values(array_filter(array_map('intval', $meta['featured_interviews'])));
                 $meta['featured_interviews'] = array_slice($ids, 0, 6);
@@ -135,6 +142,8 @@ class PageController extends Controller
             }
             // also allow a main image for resources
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+            // allow resources section background video
+            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
         }
 
         // write meta and save the section
@@ -164,9 +173,9 @@ class PageController extends Controller
             'meta.featured_interviews' => ['nullable', 'array'],
             'meta.featured_interviews.*' => ['integer'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
-            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg', 'max:51200'],
+            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg,video/x-matroska', 'max:51200'],
             'end_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
-            'media' => ['nullable', 'file', 'max:51200', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg'],
+            'media' => ['nullable', 'file', 'max:51200', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg,video/x-matroska'],
             'media_kind' => ['nullable', 'in:image,video'],
         ];
     }

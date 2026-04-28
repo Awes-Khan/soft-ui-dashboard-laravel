@@ -41,6 +41,22 @@
                   </div>
                 </div>
 
+                  <div class="col-12">
+                      <div class="form-group">
+                          <label for="content" class="form-control-label">Content</label>
+                          <textarea
+                              id="content"
+                              name="content"
+                              rows="5"
+                              class="form-control @error('content') is-invalid @enderror js-editable"
+                      {{ $startInEdit ? '' : 'disabled' }}
+                    >{{ old('content', $section->content) }}</textarea>
+                          @error('content')
+                          <div class="invalid-feedback">{{ $message }}</div>
+                          @enderror
+                      </div>
+                  </div>
+
                 <div class="col-md-6">
                   <div class="form-group">
                     <label class="form-control-label d-block">Image</label>
