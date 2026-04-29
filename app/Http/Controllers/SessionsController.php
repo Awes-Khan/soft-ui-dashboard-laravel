@@ -17,25 +17,29 @@ class SessionsController extends Controller
     {
         $attributes = request()->validate([
             'email'=>'required|email',
-            'password'=>'required' 
+            'password'=>'required'
         ]);
 
-        if(Auth::attempt($attributes))
+        // Attempt authentication using the admin guard
+        if(Auth::guard('admin')->attempt($attributes))
         {
             session()->regenerate();
-            return redirect('dashboard')->with(['success'=>'You are logged in.']);
+            return redirect('/admins/dashboard')->with(['success'=>'You are logged in.']);
         }
         else{
 
             return back()->withErrors(['email'=>'Email or password invalid.']);
         }
     }
-    
+
     public function destroy()
     {
 
-        Auth::logout();
+        // Logout from admin guard and invalidate session
+        Auth::guard('admin')->logout();
+        request()->session()->invalidate();
+        request()->session()->regenerateToken();
 
-        return redirect('/login')->with(['success'=>'You\'ve been logged out.']);
+        return redirect('/admins/login')->with(['success'=>'You\'ve been logged out.']);
     }
 }

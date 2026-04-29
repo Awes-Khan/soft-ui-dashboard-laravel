@@ -23,9 +23,11 @@ use Illuminate\Support\Facades\Route;
 */
 
 
-Route::group(['middleware' => 'auth'], function () {
+// All application routes that require authentication are now admin-only
+Route::prefix('admins')->middleware('auth:admin')->group(function () {
 
-    Route::get('/', [HomeController::class, 'home']);
+	Route::get('/', [HomeController::class, 'home']);
+
 	Route::get('dashboard', function () {
 		return view('dashboard');
 	})->name('dashboard');
@@ -50,45 +52,52 @@ Route::group(['middleware' => 'auth'], function () {
 		return view('tables');
 	})->name('tables');
 
-    Route::get('virtual-reality', function () {
+	Route::get('virtual-reality', function () {
 		return view('virtual-reality');
 	})->name('virtual-reality');
 
-    Route::get('static-sign-in', function () {
+	Route::get('static-sign-in', function () {
 		return view('static-sign-in');
 	})->name('sign-in');
 
 	Route::get('static-sign-up', function () {
-			return view('static-sign-up');
+		return view('static-sign-up');
 	})->name('sign-up');
 
-    Route::prefix('admin')->group(function () {
-        Route::get('sections/{name}/edit', [PageController::class, 'edit']);
-        Route::put('sections/{name}', [PageController::class, 'update']);
-    });
+	Route::prefix('admin')->group(function () {
+		Route::get('sections/{name}/edit', [PageController::class, 'edit']);
+		Route::put('sections/{name}', [PageController::class, 'update']);
+	});
 
-    Route::get('/logout', [SessionsController::class, 'destroy']);
+	// User profile management (admin-only)
 	Route::get('/user-profile', [InfoUserController::class, 'create']);
 	Route::post('/user-profile', [InfoUserController::class, 'store']);
-    Route::get('/login', function () {
-		return view('dashboard');
-	})->name('sign-up');
+
+	// Logout (support POST and GET for compatibility)
+	Route::post('/logout', [SessionsController::class, 'destroy']);
+	Route::get('/logout', [SessionsController::class, 'destroy']);
+
 });
 
 
 
+// Guest routes now point to admins auth endpoints
 Route::group(['middleware' => 'guest'], function () {
-    Route::get('/register', [RegisterController::class, 'create']);
-    Route::post('/register', [RegisterController::class, 'store']);
-    Route::get('/login', [SessionsController::class, 'create']);
-    Route::post('/session', [SessionsController::class, 'store']);
-	Route::get('/login/forgot-password', [ResetController::class, 'create']);
-	Route::post('/forgot-password', [ResetController::class, 'sendEmail']);
-	Route::get('/reset-password/{token}', [ResetController::class, 'resetPass'])->name('password.reset');
-	Route::post('/reset-password', [ChangePasswordController::class, 'changePassword'])->name('password.update');
+	Route::get('/admins/register', [RegisterController::class, 'create']);
+	Route::post('/admins/register', [RegisterController::class, 'store']);
+
+	// Admin login
+	Route::get('/admins/login', [SessionsController::class, 'create']);
+	Route::post('/admins/login', [SessionsController::class, 'store']);
+
+	Route::get('/admins/login/forgot-password', [ResetController::class, 'create']);
+	Route::post('/admins/forgot-password', [ResetController::class, 'sendEmail']);
+	Route::get('/admins/reset-password/{token}', [ResetController::class, 'resetPass'])->name('password.reset');
+	Route::post('/admins/reset-password', [ChangePasswordController::class, 'changePassword'])->name('password.update');
 
 });
 
-Route::get('/login', function () {
-    return view('session/login-session');
+// Fallback route for admin login page
+Route::get('/admins/login', function () {
+	return view('session/login-session');
 })->name('login');
