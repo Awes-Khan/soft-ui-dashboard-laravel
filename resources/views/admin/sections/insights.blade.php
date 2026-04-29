@@ -42,7 +42,7 @@
 		  </div>
 
 		  <div class="card-body">
-			<form id="insights-form" action="{{ url('admin/sections/insights') }}" method="POST" enctype="multipart/form-data">
+			<form id="insights-form" action="{{ url('admins/sections/insights') }}" method="POST" enctype="multipart/form-data">
 			  @csrf
 			  @method('PUT')
 

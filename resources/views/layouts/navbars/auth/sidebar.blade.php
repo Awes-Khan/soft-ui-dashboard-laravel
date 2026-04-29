@@ -12,7 +12,7 @@
     <div id="sidenav-scrollbar" class="h-100">
       <ul class="navbar-nav">
       <li class="nav-item">
-        <a class="nav-link {{ (Request::is('dashboard') ? 'active' : '') }}" href="{{ url('dashboard') }}">
+        <a class="nav-link {{ (Request::is('admins/dashboard') ? 'active' : '') }}" href="{{ url('admins/dashboard') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 45 40" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>shop </title>
@@ -33,7 +33,7 @@
       </li>
 
 	      @php
-	        $editHomeActive = Request::is('admin/sections/*');
+            $editHomeActive = Request::is('admins/sections/*');
 	        $homeSections = [
 	          'landing' => 'Landing',
 	          'partnership' => 'Partnership',
@@ -45,7 +45,7 @@
       @endphp
 
 	      <li class="nav-item">
-	        <a class="nav-link {{ (Request::is('admin/sections/*') ? 'active' : '') }}" data-bs-toggle="collapse" href="#edit-home-page" role="button"
+          <a class="nav-link {{ (Request::is('admins/sections/*') ? 'active' : '') }}" data-bs-toggle="collapse" href="#edit-home-page" role="button"
 	          aria-expanded="{{ ($editHomeActive ? 'true' : 'false') }}" aria-controls="edit-home-page">
 	          <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg"
@@ -76,9 +76,9 @@
 	        <div class="collapse {{ ($editHomeActive ? 'show' : '') }}" id="edit-home-page">
 	          <ul class="nav nav-sm flex-column ms-4 mt-1 ps-3 border-start border-secondary border-opacity-25 list-unstyled">
 	            @foreach ($homeSections as $name => $label)
-	              @php $childActive = Request::is('admin/sections/' . $name . '/edit'); @endphp
+                  @php $childActive = Request::is('admins/sections/' . $name . '/edit'); @endphp
 	              <li class="nav-item">
-	                <a class="nav-link py-1 {{ ($childActive ? 'active' : '') }}" href="{{ url('admin/sections/' . $name . '/edit') }}">
+                    <a class="nav-link py-1 {{ ($childActive ? 'active' : '') }}" href="{{ url('admins/sections/' . $name . '/edit') }}">
 	                  <span class="sidenav-mini-icon text-xs">{{ strtoupper(substr($label, 0, 1)) }}</span>
 	                  <span class="sidenav-normal ms-2">{{ $label }}</span>
 	                </a>
@@ -88,7 +88,7 @@
 	        </div>
       </li>
 <!-- Will enable the sidebar menus when required -->
-<!--       
+<!--
       <li class="nav-item mt-2">
         <h6 class="ps-4 ms-2 text-uppercase text-xs font-weight-bolder opacity-6">Laravel Examples</h6>
       </li>
@@ -125,7 +125,7 @@
         <h6 class="ps-4 ms-2 text-uppercase text-xs font-weight-bolder opacity-6">Example pages</h6>
       </li>
       <li class="nav-item">
-        <a class="nav-link {{ (Request::is('tables') ? 'active' : '') }}" href="{{ url('tables') }}">
+        <a class="nav-link {{ (Request::is('admins/tables') ? 'active' : '') }}" href="{{ url('admins/tables') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>office</title>
@@ -145,7 +145,7 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {{ (Request::is('billing') ? 'active' : '') }}" href="{{ url('billing') }}">
+        <a class="nav-link {{ (Request::is('admins/billing') ? 'active' : '') }}" href="{{ url('admins/billing') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 43 36" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>credit-card</title>
@@ -165,7 +165,7 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {{ (Request::is('virtual-reality') ? 'active' : '') }}" href="{{ url('virtual-reality') }}">
+        <a class="nav-link {{ (Request::is('admins/virtual-reality') ? 'active' : '') }}" href="{{ url('admins/virtual-reality') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>box-3d-50</title>
@@ -186,7 +186,7 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link {{ (Request::is('rtl') ? 'active' : '') }}" href="{{ url('rtl') }}">
+        <a class="nav-link {{ (Request::is('admins/rtl') ? 'active' : '') }}" href="{{ url('admins/rtl') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 40 40" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>settings</title>
@@ -210,7 +210,7 @@
         <h6 class="ps-4 ms-2 text-uppercase text-xs font-weight-bolder opacity-6">Account pages</h6>
       </li>
       <li class="nav-item">
-        <a class="nav-link {{ (Request::is('profile') ? 'active' : '') }}" href="{{ url('profile') }}">
+        <a class="nav-link {{ (Request::is('admins/profile') ? 'active' : '') }}" href="{{ url('admins/profile') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 46 42" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>customer-support</title>
@@ -231,7 +231,7 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link  " href="{{ url('static-sign-in') }}">
+        <a class="nav-link  " href="{{ url('admins/static-sign-in') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 40 44" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>document</title>
@@ -251,7 +251,7 @@
         </a>
       </li>
       <li class="nav-item">
-        <a class="nav-link  " href="{{ url('static-sign-up') }}">
+        <a class="nav-link  " href="{{ url('admins/static-sign-up') }}">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="20px" viewBox="0 0 40 40" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
               <title>spaceship</title>

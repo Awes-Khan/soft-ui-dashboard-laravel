@@ -64,9 +64,12 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
 		return view('static-sign-up');
 	})->name('sign-up');
 
-	Route::prefix('admin')->group(function () {
-		Route::get('sections/{name}/edit', [PageController::class, 'edit']);
-		Route::put('sections/{name}', [PageController::class, 'update']);
+	// Section management under /admins/sections/{name}
+	Route::prefix('sections')->group(function () {
+		// maps to /admins/sections/{name}/edit
+		Route::get('{name}/edit', [PageController::class, 'edit']);
+		// maps to PUT /admins/sections/{name}
+		Route::put('{name}', [PageController::class, 'update']);
 	});
 
 	// User profile management (admin-only)
