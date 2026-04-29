@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 
 
 // All application routes that require authentication are now admin-only
+Route::get('/', [HomeController::class, 'home']);
 Route::prefix('admins')->middleware('auth:admin')->group(function () {
 
 	Route::get('/', [HomeController::class, 'home']);
