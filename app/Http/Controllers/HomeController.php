@@ -8,6 +8,7 @@ class HomeController extends Controller
 {
     public function home()
     {
-        return redirect()->route('dashboard');
+        // Redirect to the admin landing section edit page
+        return redirect('/admins/sections/landing/edit');
     }
 }

@@ -24,7 +24,7 @@ class SessionsController extends Controller
         if(Auth::guard('admin')->attempt($attributes))
         {
             session()->regenerate();
-            return redirect('/admins/dashboard')->with(['success'=>'You are logged in.']);
+            return redirect('/')->with(['success'=>'You are logged in.']);
         }
         else{
 

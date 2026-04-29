@@ -87,8 +87,13 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
 
 // Guest routes now point to admins auth endpoints
 Route::group(['middleware' => 'guest'], function () {
-	Route::get('/admins/register', [RegisterController::class, 'create']);
-	Route::post('/admins/register', [RegisterController::class, 'store']);
+	// Legacy/alternate session routes for compatibility
+	Route::get('/session', function () { return redirect('/admins/login'); });
+	Route::post('/session', [SessionsController::class, 'store']);
+	Route::get('/sessions', function () { return redirect('/admins/login'); });
+	Route::post('/sessions', [SessionsController::class, 'store']);
+//	Route::get('/admins/register', [RegisterController::class, 'create']); // Disabled registration UI but can be created via API.
+	Route::post('/admins/new', [RegisterController::class, 'store']);
 
 	// Admin login
 	Route::get('/admins/login', [SessionsController::class, 'create']);
