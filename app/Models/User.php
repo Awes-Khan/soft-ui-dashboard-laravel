@@ -19,11 +19,17 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'first_name',
+        'last_name',
         'email',
         'password',
         'phone',
         'location',
         'about_me',
+        'pid',
+        'company_name',
+        'title',
+        'last_login_time',
     ];
 
     /**
@@ -43,6 +49,7 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'last_login_time' => 'datetime',
     ];
-    
+
 }

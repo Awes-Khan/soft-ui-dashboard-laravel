@@ -18,7 +18,20 @@ class AuthController extends Controller
     {
         // If user is already authenticated, return simple JSON
         if ($request->user() || Auth::check()) {
-            return response()->json(['authenticated' => true]);
+            $user = $request->user() ?? Auth::user();
+
+            // update last_login_time to mark a validated session
+            try {
+                $user->last_login_time = now();
+                $user->save();
+            } catch (\Exception $e) {
+                // don't fail the check if this write fails; log if you have a logger
+            }
+
+            return response()->json([
+                'authenticated' => true,
+                'pid' => $user->pid ?? null,
+            ]);
         }
 
         $timestamp = (string) time();
@@ -88,44 +101,105 @@ class AuthController extends Controller
             abort(400);
         }
 
-        $code = isset($payload['code']) ? intval($payload['code']) : null;
-        $pdata = $payload['data'] ?? null;
+        // accept both lower and upper-case keys
+        $code = isset($payload['code']) ? intval($payload['code']) : (isset($payload['Code']) ? intval($payload['Code']) : null);
+        $message = $payload['msg'] ?? ($payload['MSG'] ?? null);
+        $pdata = $payload['data'] ?? ($payload['Data'] ?? null);
         $redirectUrl = getenv('FRONT_END_URL') ?? null;
-        dd($code, $pdata, $redirectUrl);
+//        dd($code, $pdata, $payload, $redirectUrl);
+
+//      Code values sent by partner (not all may be used):
+//        0 => Success, data returned
+//        1 =>(not used)
+//        2 => User cancelled the login session, no data returned
+//        3 =>User failed restriction requirements, no data returned
+
+
+
+
 
         switch ($code) {
             case 0:
                 // Success - create or update user and login
-                if (!is_array($pdata) || empty($pdata['email'])) {
-                    // lacking required info
-                    return redirect($redirectUrl.'/login?error=unknown');
+                if (!is_array($pdata)) {
+                    return response()->json(['authenticated' => false, 'error' => 'invalid_payload'], 400);
                 }
 
-                // Only allow mass-assign of known fields
-                $allowed = array_flip((new User())->getFillable());
-                $attrs = array_intersect_key($pdata, $allowed);
+                // map partner fields (accept different key casings)
+                $pid = $pdata['ID'] ?? ($pdata['Id'] ?? ($pdata['id'] ?? null));
+                $first = $pdata['FIRST_NAME'] ?? ($pdata['first_name'] ?? null);
+                $last = $pdata['LAST_NAME'] ?? ($pdata['last_name'] ?? null);
+                $company = $pdata['COMPANY_NAME'] ?? ($pdata['company_name'] ?? null);
+                $title = $pdata['TITLE'] ?? ($pdata['title'] ?? null);
+                $email = $pdata['EMAIL'] ?? ($pdata['email'] ?? null);
 
-                // If password not provided, generate a random one (never exposed)
-                if (empty($attrs['password'])) {
-                    $attrs['password'] = bcrypt(Str::random(32));
+                if (empty($pid)) {
+                    return response()->json(['authenticated' => false, 'error' => 'missing_pid'], 400);
                 }
 
-                // Find by email and update/create
-                $user = User::updateOrCreate(['email' => $pdata['email']], $attrs);
+                // Build attributes to persist
+                $attrs = [
+                    'pid' => $pid,
+                    'first_name' => $first,
+                    'last_name' => $last,
+                    'company_name' => $company,
+                    'title' => $title,
+                    'name' => trim(($first ?? '') . ' ' . ($last ?? '')),
+                ];
+
+                // partner may not provide email - synthesize one to satisfy users.email non-null constraint
+                if (!empty($email)) {
+                    $attrs['email'] = $email;
+                } else {
+                    $attrs['email'] = $pid . '@partner.local';
+                }
+
+                // password: if partner provided password use it, otherwise generate a random one
+                if (!empty($pdata['password'])) {
+                    $attrs['password'] = bcrypt($pdata['password']);
+                } else {
+                    $attrs['password'] = bcrypt(Str::random(40));
+                }
+
+                // Update or create by pid
+                $user = User::updateOrCreate(['pid' => $pid], $attrs);
+
+                // update last_login_time
+                $user->last_login_time = now();
+                $user->save();
 
                 // Log the user in using the session guard
                 Auth::login($user);
 
-                return redirect($redirectUrl.'/');
+                // If API client expects JSON, return pid and authenticated flag
+                if ($request->wantsJson() || $request->expectsJson()) {
+                    return response()->json([
+                        'authenticated' => true,
+                        'pid' => $pid,
+                        'user_id' => $user->id,
+                    ]);
+                }
+
+                // Otherwise redirect back to frontend with pid as query param
+                return redirect($redirectUrl.'/?pid='.urlencode($pid));
 
             case 2:
-                return redirect($redirectUrl.'/login?error=cancelled');
+                if ($request->wantsJson() || $request->expectsJson()) {
+                    return response()->json(['authenticated' => false, 'error' => 'cancelled'], 200);
+                }
+                return redirect($redirectUrl.'/?error=cancelled');
 
             case 3:
-                return redirect($redirectUrl.'/login?error=restricted');
+                if ($request->wantsJson() || $request->expectsJson()) {
+                    return response()->json(['authenticated' => false, 'error' => 'restricted'], 200);
+                }
+                return redirect($redirectUrl.'/?error=restricted');
 
             default:
-                return redirect($redirectUrl.'/login?error=unknown');
+                if ($request->wantsJson() || $request->expectsJson()) {
+                    return response()->json(['authenticated' => false, 'error' => 'unknown'], 400);
+                }
+                return redirect($redirectUrl.'/?error=unknown');
         }
     }
 }
