@@ -30,4 +30,13 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Partner auth settings for external partner-based login flow
+    'partner' => [
+        // Pre-shared key used to sign/verify requests (set in .env as PARTNER_PSK)
+        'psk' => env('PARTNER_PSK'),
+        // Partner identifier sent to the partner service
+        'id' => env('PARTNER_ID'),
+        // Partner login URL (the controller will build a redirect to this URL)
+        'url' => env('PARTNER_URL', 'https://www.ana.net/partner/login'),
+    ],
 ];

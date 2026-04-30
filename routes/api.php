@@ -18,6 +18,13 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
 
-// Public API: Homepage aggregate
-Route::get('v1/homepage', [\App\Http\Controllers\Api\V1\HomepageController::class, 'index']);
+//Public API:(API v1)
+Route::prefix('v1')->group(function () {
+//    Homepage aggregate
+    Route::get('homepage', [\App\Http\Controllers\Api\V1\HomepageController::class, 'index']);
+// Partner-based authentication endpoints
+    Route::get('auth/check', [\App\Http\Controllers\Api\V1\AuthController::class, 'check']);
+    Route::get('auth/callback', [\App\Http\Controllers\Api\V1\AuthController::class, 'callback']);
+});
+
 
