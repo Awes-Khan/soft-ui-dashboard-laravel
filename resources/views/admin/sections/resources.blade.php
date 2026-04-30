@@ -30,7 +30,7 @@
 		  </div>
 
 		  <div class="card-body">
-			<form id="resources-form" action="{{ url('admin/sections/resources') }}" method="POST" enctype="multipart/form-data">
+			<form id="resources-form" action="{{ url('admins/sections/resources') }}" method="POST" enctype="multipart/form-data">
 			  @csrf
 			  @method('PUT')
 
