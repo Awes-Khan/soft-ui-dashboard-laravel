@@ -28,6 +28,8 @@ Route::prefix('v1')->group(function () {
         Route::get('auth/check', [AuthController::class, 'check']);
         Route::get('auth/callback', [AuthController::class, 'callback']);
     });
+    // Token-based check: client posts a token and receives user details if valid
+    Route::post('auth/check', [\App\Http\Controllers\Api\V1\AuthController::class, 'checkToken']);
 });
 
 

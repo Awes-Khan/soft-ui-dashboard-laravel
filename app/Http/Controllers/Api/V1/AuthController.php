@@ -8,6 +8,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
+use Illuminate\Support\Facades\Schema;
+use App\Utils\Pid;
 
 class AuthController extends Controller
 {
@@ -223,6 +226,79 @@ class AuthController extends Controller
                 }
                 return redirect($redirectUrl.'/?error=unknown');
         }
+    }
+
+    /**
+     * Validate a personal access token (POST) and return the authenticated user's details.
+     * Accepts token in Authorization: Bearer <token> or request body 'token'.
+     */
+    public function checkToken(Request $request)
+    {
+        $token = $request->bearerToken() ?? $request->input('token');
+        $pidParam = $request->input('pid');
+
+        // If pid is provided, prefer returning user by pid (pid is expected base64url-encoded in input)
+        if (!empty($pidParam) && empty($token)) {
+            // decode PID (base64url)
+            $decodedPid = pid_decode($pidParam);
+            if ($decodedPid === null) {
+                return response()->json(['authenticated' => false, 'error' => 'invalid_pid_encoding'], 400);
+            }
+
+            $user = User::where('pid', $decodedPid)->first();
+            if (! $user) {
+                return response()->json(['authenticated' => false, 'error' => 'invalid_pid'], 404);
+            }
+
+            $encodedPid = pid_encode((string)$user->pid);
+
+            $data = [
+                'id' => $user->id,
+                'pid' => $encodedPid,
+                'first_name' => $user->first_name ?? null,
+                'last_name' => $user->last_name ?? null,
+                'company_name' => $user->company_name ?? null,
+                'title' => $user->title ?? null,
+                'last_login_time' => isset($user->last_login_time) ? $user->last_login_time->toDateTimeString() : null,
+            ];
+
+            return response()->json([
+                'authenticated' => true,
+                'user' => $data,
+            ]);
+        }
+
+        if (empty($token)) {
+            return response()->json(['authenticated' => false, 'error' => 'missing_token_or_pid'], 400);
+        }
+
+        // Find token via Sanctum
+        $pat = PersonalAccessToken::findToken($token);
+        if (! $pat || ! $pat->tokenable) {
+            return response()->json(['authenticated' => false, 'error' => 'invalid_token'], 401);
+        }
+
+        $user = $pat->tokenable;
+        if (! $user instanceof User) {
+            return response()->json(['authenticated' => false, 'error' => 'invalid_token_owner'], 401);
+        }
+
+        $encodedPid = $user->pid ? pid_encode((string)$user->pid) : null;
+
+        $data = [
+            'id' => $user->id,
+            'pid' => $encodedPid,
+            'first_name' => $user->first_name ?? null,
+            'last_name' => $user->last_name ?? null,
+            'company_name' => $user->company_name ?? null,
+            'title' => $user->title ?? null,
+            'last_login_time' => isset($user->last_login_time) ? $user->last_login_time->toDateTimeString() : null,
+        ];
+
+        return response()->json([
+            'authenticated' => true,
+            'user' => $data,
+        ]);
     }
 }
 
