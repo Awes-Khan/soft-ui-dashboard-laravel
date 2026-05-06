@@ -160,25 +160,50 @@ class AuthController extends Controller
                 $user->last_login_time = now();
                 $user->save();
 
-                // Log the user in using the session guard
-                Auth::login($user);
+                // Log the user in using the web/session guard and regenerate the session
+                // Note: these routes must run under the 'web' middleware so the session cookie is set.
+                $remember = false;
+                if ($request->query('remember') || $request->has('remember')) {
+                    $remember = true;
+                }
+                Auth::guard('web')->login($user, $remember);
+
+                // Regenerate session ID to prevent fixation attacks and ensure the session is stored
+                try {
+                    $request->session()->regenerate();
+                } catch (\Exception $e) {
+                    // If session isn't available (e.g. route not under web middleware), ignore here.
+                }
 
                 $encodedId = rtrim(
                     strtr(base64_encode((string)$pid), '+/', '-_'),
                     '='
                 );
 
-                // If API client expects JSON, return pid and authenticated flag
+                // Create a personal access token so non-browser clients can use it
+                try {
+                    $plainToken = $user->createToken('partner-callback')->plainTextToken;
+                } catch (\Exception $e) {
+                    // Token creation failure should not break session login
+                    $plainToken = null;
+                }
+
+                // If API client expects JSON, return pid, token and authenticated flag
                 if ($request->wantsJson() || $request->expectsJson()) {
                     return response()->json([
                         'authenticated' => true,
                         'pid' => $pid,
                         'user_id' => $user->id,
+                        'token' => $plainToken,
                     ]);
                 }
 
-                // Otherwise redirect back to frontend with pid as query param
-                return redirect($redirectUrl.'/?pid='.urlencode($encodedId));
+                // Otherwise redirect back to frontend with pid and token as query params
+                $query = 'pid=' . urlencode($encodedId);
+                if (!empty($plainToken)) {
+                    $query .= '&token=' . urlencode($plainToken);
+                }
+                return redirect($redirectUrl.'/?'.$query);
 
             case 2:
                 if ($request->wantsJson() || $request->expectsJson()) {
