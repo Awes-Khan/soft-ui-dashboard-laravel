@@ -20,14 +20,6 @@ class AuthController extends Controller
         if ($request->user() || Auth::check()) {
             $user = $request->user() ?? Auth::user();
 
-            // update last_login_time to mark a validated session
-            try {
-                $user->last_login_time = now();
-                $user->save();
-            } catch (\Exception $e) {
-                // don't fail the check if this write fails; log if you have a logger
-            }
-
             return response()->json([
                 'authenticated' => true,
                 'pid' => $user->pid ?? null,
@@ -171,6 +163,11 @@ class AuthController extends Controller
                 // Log the user in using the session guard
                 Auth::login($user);
 
+                $encodedId = rtrim(
+                    strtr(base64_encode((string)$pid), '+/', '-_'),
+                    '='
+                );
+
                 // If API client expects JSON, return pid and authenticated flag
                 if ($request->wantsJson() || $request->expectsJson()) {
                     return response()->json([
@@ -181,7 +178,7 @@ class AuthController extends Controller
                 }
 
                 // Otherwise redirect back to frontend with pid as query param
-                return redirect($redirectUrl.'/?pid='.urlencode($pid));
+                return redirect($redirectUrl.'/?pid='.urlencode($encodedId));
 
             case 2:
                 if ($request->wantsJson() || $request->expectsJson()) {
