@@ -1,0 +1,43 @@
+stages:
+  - build
+  - push
+
+variables:
+  AWS_REGION: ap-south-1
+  AWS_ACCOUNT_ID: "534216006767"
+  ECR_REPOSITORY: staging-cmo-aihub-backend-repo
+
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA
+  IMAGE_URI: $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_REPOSITORY:$IMAGE_TAG
+
+before_script:
+  - apk add --no-cache python3 py3-pip
+  - pip3 install awscli
+
+  # AWS config
+  - aws configure set aws_access_key_id $AWS_ACCESS_KEY_ID
+  - aws configure set aws_secret_access_key $AWS_SECRET_ACCESS_KEY
+  - aws configure set region $AWS_REGION
+
+  # ECR login
+  - aws ecr get-login-password --region $AWS_REGION \
+    | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
+
+build:
+  stage: build
+  image: docker:24
+  services:
+    - docker:24-dind
+  script:
+    - echo "Building Docker image"
+    - docker build -t $ECR_REPOSITORY:$IMAGE_TAG .
+    - docker tag $ECR_REPOSITORY:$IMAGE_TAG $IMAGE_URI
+
+push:
+  stage: push
+  image: docker:24
+  services:
+    - docker:24-dind
+  script:
+    - echo "Pushing to ECR"
+    - docker push $IMAGE_URI
