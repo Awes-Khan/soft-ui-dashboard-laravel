@@ -206,6 +206,16 @@ class AuthController extends Controller
                 if (!empty($plainToken)) {
                     $query .= '&token=' . urlencode($plainToken);
                 }
+
+                dd($redirectUrl.'/?'.$query,
+                    json_encode([
+                        'authenticated' => true,
+                        'pid' => $pid,
+                        'user_id' => $user->id,
+                        'token' => $plainToken,
+                    ]),
+                    $user->toArray()
+                );
                 return redirect($redirectUrl.'/?'.$query);
 
             case 2:
