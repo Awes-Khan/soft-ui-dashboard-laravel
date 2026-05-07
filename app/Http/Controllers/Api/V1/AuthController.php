@@ -38,7 +38,17 @@ class AuthController extends Controller
         // PSK must be configured
         if (empty($psk) || empty($partnerId) || empty($partnerUrl)) {
             // Do not expose details - return generic 500
-            abort(500);
+            return response()->json([
+                'authenticated' => false,
+                'error' => 'internal_error',
+                'message' => 'Partner authentication not configured',
+                'details' => [
+                    'psk' => empty($psk) ? 'missing' : 'configured',
+                    'partner_id' => empty($partnerId) ? 'missing' : 'configured',
+                    'partner_url' => empty($partnerUrl) ? 'missing' : 'configured',
+                ]
+            ]);
+//            abort(500);
         }
 
         $signature = hash('sha256', $psk . $timestamp);
@@ -185,7 +195,7 @@ class AuthController extends Controller
 
                 // Create a personal access token so non-browser clients can use it
                 try {
-                    $plainToken = $user->createToken('partner-callback')->plainTextToken;
+                    $plainToken = $user->createToken('partner-callback',['*'],now()->addHours(12))->plainTextToken;
                 } catch (\Exception $e) {
                     // Token creation failure should not break session login
                     $plainToken = null;
@@ -207,15 +217,14 @@ class AuthController extends Controller
                     $query .= '&token=' . urlencode($plainToken);
                 }
 
-                dd($redirectUrl.'/?'.$query,
-                    json_encode([
-                        'authenticated' => true,
-                        'pid' => $pid,
-                        'user_id' => $user->id,
-                        'token' => $plainToken,
-                    ]),
-                    $user->toArray()
-                );
+//                return response()->json([
+//                        'authenticated' => true,
+//                        'pid' => $pid,
+//                        'user_id' => $user->id,
+//                        'token' => $plainToken,
+//                        'user' => $user->toArray()
+//                    ]
+//                );
                 return redirect($redirectUrl.'/?'.$query);
 
             case 2:
