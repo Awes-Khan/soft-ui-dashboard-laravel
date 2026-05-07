@@ -2,6 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\V1\AuthController;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,9 +23,13 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::prefix('v1')->group(function () {
 //    Homepage aggregate
     Route::get('homepage', [\App\Http\Controllers\Api\V1\HomepageController::class, 'index']);
-// Partner-based authentication endpoints
-    Route::get('auth/check', [\App\Http\Controllers\Api\V1\AuthController::class, 'check']);
-    Route::get('auth/callback', [\App\Http\Controllers\Api\V1\AuthController::class, 'callback']);
+// Partner-based authentication endpoints - these need to set session cookies, serve them under the web middleware
+    Route::middleware('web')->group(function () {
+        Route::get('auth/check', [AuthController::class, 'check']);
+        Route::get('auth/callback', [AuthController::class, 'callback']);
+    });
+    // Token-based check: client posts a token and receives user details if valid
+    Route::post('auth/check', [\App\Http\Controllers\Api\V1\AuthController::class, 'checkToken']);
 });
 
 
