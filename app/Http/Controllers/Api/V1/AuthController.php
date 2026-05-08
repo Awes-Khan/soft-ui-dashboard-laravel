@@ -269,11 +269,10 @@ class AuthController extends Controller
                 return response()->json(['authenticated' => false, 'error' => 'invalid_pid'], 404);
             }
 
-            $encodedPid = pid_encode((string)$user->pid);
 
             $data = [
                 'id' => $user->id,
-                'pid' => $encodedPid,
+                'pid' => (string)$user->pid,
                 'first_name' => $user->first_name ?? null,
                 'last_name' => $user->last_name ?? null,
                 'company_name' => $user->company_name ?? null,
