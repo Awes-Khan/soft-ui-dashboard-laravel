@@ -79,7 +79,7 @@ class PageController extends Controller
         // simple file storage helper (public disk)
         $storeFile = function ($file, $path) {
             try {
-                return Storage::disk('s3')->putFile($path, $file, ['visibility' => 'public']);
+                return Storage::disk('s3')->putFile($path, $file);
             } catch (\Exception $e) {
                 return null;
             }
