@@ -42,10 +42,10 @@
                     </div>
 
                     <div class="mb-3">
-                      <label class="form-label">Video File</label>
-                      <input type="file" name="video" class="form-control @error('video') is-invalid @enderror" accept="video/*" />
-                      <div class="form-text text-xs text-muted">Upload video file to replace existing. Duration will be extracted if server has ffprobe.</div>
-                      @error('video')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                      <label class="form-label">Video URL</label>
+                      <input name="video_url" class="form-control @error('video_url') is-invalid @enderror" value="{{ old('video_url', $interview->video_url) }}" placeholder="https://..." />
+                      <div class="form-text text-xs text-muted">Paste a public Interview video URL.</div>
+                      @error('video_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
                       @if(!empty($interview->video_url))
                         <div class="mt-2">
                           <a href="{{ media_url($interview->video_url) }}" target="_blank">Current video</a>
@@ -163,18 +163,6 @@ document.addEventListener('DOMContentLoaded', function(){
     });
     editor.init();
   } catch(e){ console.warn(e); }
-
-  // video preview
-  var form = document.getElementById('interview-form');
-  if (form) {
-    var videoInput = form.querySelector('input[name="video"]');
-    var existingLink = form.querySelector('a[target="_blank"]');
-    var videoPreview = document.createElement('video'); videoPreview.controls = true; videoPreview.className = 'd-none mt-2'; videoPreview.style.maxWidth = '240px';
-    if (videoInput) { videoInput.parentNode.appendChild(videoPreview); videoInput.addEventListener('change', function(){
-      var f = this.files && this.files[0]; if (!f) { videoPreview.classList.add('d-none'); videoPreview.src = ''; return; }
-      videoPreview.src = URL.createObjectURL(f); videoPreview.classList.remove('d-none');
-    }); }
-  }
 });
 </script>
 @endpush

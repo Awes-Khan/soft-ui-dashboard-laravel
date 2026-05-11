@@ -88,8 +88,7 @@ class InterviewController extends Controller
             'slug' => 'nullable|string|max:255',
             'designation' => 'nullable|string|max:255',
             'description' => 'nullable|string',
-            // accept uploaded video file instead of URL
-            'video' => 'nullable|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-ms-wmv,video/webm|file|max:512000',
+            'video_url' => 'nullable|url|max:2048',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
             'vertical_thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
             'is_active' => 'nullable',
@@ -101,27 +100,19 @@ class InterviewController extends Controller
 
         // handle thumbnail upload
         if ($request->hasFile('thumbnail')) {
-            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
+            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'), ['visibility' => 'public']);
             $data['thumbnail'] = $path;
         }
 
-        // handle video upload (store path in video_url)
-        if ($request->hasFile('video')) {
-            $videoFile = $request->file('video');
-            $vpath = Storage::disk('s3')->putFile('interviews', $videoFile);
-            $data['video_url'] = $vpath;
-
-            // attempt to read duration using ffprobe if available
-            $duration = $this->getVideoDurationSeconds($videoFile->getPathname());
-            if ($duration !== null) {
-                $meta['duration'] = $this->formatDuration($duration);
-            }
+        // handle video url (store in video_url)
+        if ($request->filled('video_url')) {
+            $data['video_url'] = $request->input('video_url');
         }
 
         // handle vertical thumbnail upload (stored inside meta)
         $meta = $data['meta'] ?? [];
         if ($request->hasFile('vertical_thumbnail')) {
-            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
+            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'), ['visibility' => 'public']);
             $meta['vertical_thumbnail'] = $vpath;
         }
         $data['meta'] = $meta;
@@ -192,8 +183,7 @@ class InterviewController extends Controller
             'slug' => 'nullable|string|max:255',
             'designation' => 'nullable|string|max:255',
             'description' => 'nullable|string',
-            // accept uploaded video file instead of URL
-            'video' => 'nullable|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-ms-wmv,video/webm|file|max:512000',
+            'video_url' => 'nullable|url|max:2048',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
             'is_active' => 'nullable',
             'meta.featured_home' => 'nullable',
@@ -208,8 +198,13 @@ class InterviewController extends Controller
             if (!empty($interview->thumbnail) && Storage::disk('s3')->exists($interview->thumbnail)) {
                 Storage::disk('s3')->delete($interview->thumbnail);
             }
-            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
+            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'), ['visibility' => 'public']);
             $data['thumbnail'] = $path;
+        }
+
+        // handle video url (replace existing)
+        if ($request->filled('video_url')) {
+            $data['video_url'] = $request->input('video_url');
         }
 
         // handle vertical thumbnail upload (store inside meta); delete old if replaced
@@ -218,24 +213,8 @@ class InterviewController extends Controller
             if (!empty($meta['vertical_thumbnail']) && Storage::disk('s3')->exists($meta['vertical_thumbnail'])) {
                 Storage::disk('s3')->delete($meta['vertical_thumbnail']);
             }
-            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
+            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'), ['visibility' => 'public']);
             $meta['vertical_thumbnail'] = $vpath;
-        }
-        // handle video upload (replace existing)
-        if ($request->hasFile('video')) {
-            $videoFile = $request->file('video');
-            // delete old video if present
-            if (!empty($interview->video_url) && Storage::disk('s3')->exists($interview->video_url)) {
-                Storage::disk('s3')->delete($interview->video_url);
-            }
-            $vpath = Storage::disk('s3')->putFile('interviews', $videoFile);
-            $data['video_url'] = $vpath;
-
-            // compute duration
-            $duration = $this->getVideoDurationSeconds($videoFile->getPathname());
-            if ($duration !== null) {
-                $meta['duration'] = $this->formatDuration($duration);
-            }
         }
         $incomingMeta = $data['meta'] ?? [];
         $meta = array_merge($meta, is_array($incomingMeta) ? $incomingMeta : []);
