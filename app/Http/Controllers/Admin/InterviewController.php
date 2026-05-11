@@ -185,6 +185,7 @@ class InterviewController extends Controller
             'description' => 'nullable|string',
             'video_url' => 'nullable|url|max:2048',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+            'vertical_thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
             'is_active' => 'nullable',
             'meta.featured_home' => 'nullable',
             'meta.featured_order' => 'nullable|integer',

@@ -17,6 +17,7 @@
               </div>
             </div>
             <div class="card-body">
+              @php $meta = is_array($interview->meta) ? $interview->meta : []; @endphp
               <form id="interview-form" action="{{ url('admins/interviews/' . $interview->id) }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
@@ -102,7 +103,6 @@
                 </div>
 
                 <h6 class="mb-2">Meta</h6>
-                @php $meta = is_array($interview->meta) ? $interview->meta : []; @endphp
                 <div class="row">
                   <div class="col-md-3">
                     <div class="mb-3">
