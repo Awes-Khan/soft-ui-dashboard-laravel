@@ -100,7 +100,7 @@ class InterviewController extends Controller
 
         // handle thumbnail upload
         if ($request->hasFile('thumbnail')) {
-            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'), ['visibility' => 'public']);
+            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
             $data['thumbnail'] = $path;
         }
 
@@ -112,7 +112,7 @@ class InterviewController extends Controller
         // handle vertical thumbnail upload (stored inside meta)
         $meta = $data['meta'] ?? [];
         if ($request->hasFile('vertical_thumbnail')) {
-            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'), ['visibility' => 'public']);
+            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
             $meta['vertical_thumbnail'] = $vpath;
         }
         $data['meta'] = $meta;
@@ -198,7 +198,7 @@ class InterviewController extends Controller
             if (!empty($interview->thumbnail) && Storage::disk('s3')->exists($interview->thumbnail)) {
                 Storage::disk('s3')->delete($interview->thumbnail);
             }
-            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'), ['visibility' => 'public']);
+            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
             $data['thumbnail'] = $path;
         }
 
@@ -213,7 +213,7 @@ class InterviewController extends Controller
             if (!empty($meta['vertical_thumbnail']) && Storage::disk('s3')->exists($meta['vertical_thumbnail'])) {
                 Storage::disk('s3')->delete($meta['vertical_thumbnail']);
             }
-            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'), ['visibility' => 'public']);
+            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
             $meta['vertical_thumbnail'] = $vpath;
         }
         $incomingMeta = $data['meta'] ?? [];
