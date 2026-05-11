@@ -4,6 +4,7 @@ use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InfoUserController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\Admin\InterviewController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ResetController;
 use App\Http\Controllers\SessionsController;
@@ -71,7 +72,19 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
 		Route::get('{name}/edit', [PageController::class, 'edit']);
 		// maps to PUT /admins/sections/{name}
 		Route::put('{name}', [PageController::class, 'update']);
+
 	});
+
+    // Interviews admin management
+    // Simple pages for create/edit placed before parameter routes to avoid route conflicts
+    Route::get('interviews/create', [InterviewController::class, 'create']);
+    Route::get('interviews/{id}/edit', [InterviewController::class, 'edit']);
+    Route::post('interviews', [InterviewController::class, 'store']);
+    Route::put('interviews/{id}', [InterviewController::class, 'update']);
+    Route::get('interviews', [InterviewController::class, 'index']);
+    Route::post('interviews/{id}/toggle-active', [InterviewController::class, 'toggleActive']);
+    Route::post('interviews/{id}/toggle-feature', [InterviewController::class, 'toggleFeature']);
+    Route::delete('interviews/{id}', [InterviewController::class, 'destroy']);
 
 	// User profile management (admin-only)
 	Route::get('/user-profile', [InfoUserController::class, 'create']);

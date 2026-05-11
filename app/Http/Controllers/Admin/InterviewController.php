@@ -1,0 +1,413 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Interview;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+
+class InterviewController extends Controller
+{
+    /**
+     * Show interviews management page.
+     */
+    public function index(Request $request)
+    {
+        $q = $request->query('q');
+        $filter = $request->query('filter'); // 'active' | 'featured' | null
+
+        // Load all interviews. For large data sets, consider pagination and DB filtering.
+        $interviews = Interview::all();
+
+        // Basic text search (case-insensitive) on title, name, designation.
+        if (!empty($q)) {
+            $qLower = Str::lower($q);
+            $interviews = $interviews->filter(function ($item) use ($qLower) {
+                return Str::contains(Str::lower($item->title ?? ''), $qLower)
+                    || Str::contains(Str::lower($item->name ?? ''), $qLower)
+                    || Str::contains(Str::lower($item->designation ?? ''), $qLower);
+            });
+        }
+
+        // Filter by active or featured if requested
+        if ($filter === 'active') {
+            $interviews = $interviews->filter(fn($it) => (bool) $it->is_active);
+        } elseif ($filter === 'featured') {
+            $interviews = $interviews->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home']);
+        }
+
+        // Sort: prefer meta.sort_order, then meta.featured_order, then newest first
+        $interviews = $interviews->sortBy(function ($it) {
+            $meta = is_array($it->meta) ? $it->meta : [];
+            if (isset($meta['sort_order'])) return intval($meta['sort_order']);
+            if (isset($meta['featured_order'])) return intval($meta['featured_order']);
+            return -strtotime($it->created_at); // newest first
+        });
+
+        // Count featured items for UI badge
+        $featuredCount = $interviews->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
+
+        return view('admin.interviews.index', [
+            'interviews' => $interviews->values(),
+            'q' => $q,
+            'filter' => $filter,
+            'featuredCount' => $featuredCount,
+        ]);
+    }
+
+    /**
+     * Show create form.
+     *
+     * NOTE: For now we keep this simple and redirect back to index with a message.
+     * You can replace this with a proper create view later.
+     */
+    public function create()
+    {
+        // compute next defaults from DB so form can prefill values
+        $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
+        $nextFeaturedOrder = $maxOrder ? $maxOrder + 1 : 1;
+        $maxSort = Interview::all()->map(fn($it) => isset($it->meta['sort_order']) ? intval($it->meta['sort_order']) : 0)->max();
+        $nextSortOrder = $maxSort ? $maxSort + 1 : 1;
+
+        return view('admin.interviews.create', compact('nextFeaturedOrder', 'nextSortOrder'));
+    }
+
+    /**
+     * Handle store request.
+     *
+     * Kept minimal: redirects back to index. Implement full create logic when ready.
+     */
+    public function store(Request $request)
+    {
+        // validate input
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255',
+            'designation' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            // accept uploaded video file instead of URL
+            'video' => 'nullable|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-ms-wmv,video/webm|file|max:512000',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+            'vertical_thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+            'is_active' => 'nullable',
+            'meta.featured_home' => 'nullable',
+            'meta.featured_order' => 'nullable|integer',
+            'meta.sort_order' => 'nullable|integer',
+            'meta.duration' => 'nullable|string',
+        ]);
+
+        // handle thumbnail upload
+        if ($request->hasFile('thumbnail')) {
+            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
+            $data['thumbnail'] = $path;
+        }
+
+        // handle video upload (store path in video_url)
+        if ($request->hasFile('video')) {
+            $videoFile = $request->file('video');
+            $vpath = Storage::disk('s3')->putFile('interviews', $videoFile);
+            $data['video_url'] = $vpath;
+
+            // attempt to read duration using ffprobe if available
+            $duration = $this->getVideoDurationSeconds($videoFile->getPathname());
+            if ($duration !== null) {
+                $meta['duration'] = $this->formatDuration($duration);
+            }
+        }
+
+        // handle vertical thumbnail upload (stored inside meta)
+        $meta = $data['meta'] ?? [];
+        if ($request->hasFile('vertical_thumbnail')) {
+            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
+            $meta['vertical_thumbnail'] = $vpath;
+        }
+        $data['meta'] = $meta;
+
+        // build slug
+        $slug = $data['slug'] ?? null;
+        if (empty($slug)) {
+            $slug = Str::slug($data['title'] ?? 'interview');
+            if (empty($slug)) $slug = 'interview-' . time();
+        }
+        // ensure unique
+        $base = $slug; $i = 1;
+        while (Interview::where('slug', $slug)->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+        $data['slug'] = $slug;
+
+        // normalize is_active
+        $data['is_active'] = $request->has('is_active') ? true : false;
+
+        // If featured_home was requested but no featured_order provided, assign next available order
+        if (!empty($data['meta']['featured_home']) && empty($data['meta']['featured_order'])) {
+            $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
+            $data['meta']['featured_order'] = $maxOrder ? $maxOrder + 1 : 1;
+        }
+
+        // If no sort_order provided, default to next highest sort_order so new items appear last
+        if (empty($data['meta']['sort_order'])) {
+            $maxSort = Interview::all()->map(fn($it) => isset($it->meta['sort_order']) ? intval($it->meta['sort_order']) : 0)->max();
+            $data['meta']['sort_order'] = $maxSort ? $maxSort + 1 : 1;
+        }
+
+        // create interview
+        $interview = Interview::create($data);
+
+        return redirect('admins/interviews')->with('success', 'Interview created successfully.');
+    }
+
+    /**
+     * Show edit form for an interview.
+     *
+     * Currently redirecting back to index; implement edit view later.
+     */
+    public function edit($id)
+    {
+        $interview = Interview::findOrFail($id);
+        // compute next defaults for inputs if missing
+        $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
+        $nextFeaturedOrder = $maxOrder ? $maxOrder + 1 : 1;
+        $maxSort = Interview::all()->map(fn($it) => isset($it->meta['sort_order']) ? intval($it->meta['sort_order']) : 0)->max();
+        $nextSortOrder = $maxSort ? $maxSort + 1 : 1;
+
+        return view('admin.interviews.edit', compact('interview', 'nextFeaturedOrder', 'nextSortOrder'));
+    }
+
+    /**
+     * Handle update request.
+     *
+     * Kept minimal for now.
+     */
+    public function update(Request $request, $id)
+    {
+        $interview = Interview::findOrFail($id);
+
+        $data = $request->validate([
+            'title' => 'required|string|max:255',
+            'name' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255',
+            'designation' => 'nullable|string|max:255',
+            'description' => 'nullable|string',
+            // accept uploaded video file instead of URL
+            'video' => 'nullable|mimetypes:video/mp4,video/quicktime,video/x-msvideo,video/x-ms-wmv,video/webm|file|max:512000',
+            'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp,gif|max:10240',
+            'is_active' => 'nullable',
+            'meta.featured_home' => 'nullable',
+            'meta.featured_order' => 'nullable|integer',
+            'meta.sort_order' => 'nullable|integer',
+            'meta.duration' => 'nullable|string',
+        ]);
+
+        // handle thumbnail upload (replace existing)
+        if ($request->hasFile('thumbnail')) {
+            // delete old if present
+            if (!empty($interview->thumbnail) && Storage::disk('s3')->exists($interview->thumbnail)) {
+                Storage::disk('s3')->delete($interview->thumbnail);
+            }
+            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
+            $data['thumbnail'] = $path;
+        }
+
+        // handle vertical thumbnail upload (store inside meta); delete old if replaced
+        $meta = is_array($interview->meta) ? $interview->meta : [];
+        if ($request->hasFile('vertical_thumbnail')) {
+            if (!empty($meta['vertical_thumbnail']) && Storage::disk('s3')->exists($meta['vertical_thumbnail'])) {
+                Storage::disk('s3')->delete($meta['vertical_thumbnail']);
+            }
+            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
+            $meta['vertical_thumbnail'] = $vpath;
+        }
+        // handle video upload (replace existing)
+        if ($request->hasFile('video')) {
+            $videoFile = $request->file('video');
+            // delete old video if present
+            if (!empty($interview->video_url) && Storage::disk('s3')->exists($interview->video_url)) {
+                Storage::disk('s3')->delete($interview->video_url);
+            }
+            $vpath = Storage::disk('s3')->putFile('interviews', $videoFile);
+            $data['video_url'] = $vpath;
+
+            // compute duration
+            $duration = $this->getVideoDurationSeconds($videoFile->getPathname());
+            if ($duration !== null) {
+                $meta['duration'] = $this->formatDuration($duration);
+            }
+        }
+        $incomingMeta = $data['meta'] ?? [];
+        $meta = array_merge($meta, is_array($incomingMeta) ? $incomingMeta : []);
+        $data['meta'] = $meta;
+
+        // slug handling: if empty, regenerate; ensure unique(not counting current)
+        $slug = $data['slug'] ?? null;
+        if (empty($slug)) {
+            $slug = Str::slug($data['title'] ?? $interview->title);
+            if (empty($slug)) $slug = 'interview-' . time();
+        }
+        $base = $slug; $i = 1;
+        while (Interview::where('slug', $slug)->where('id', '!=', $interview->id)->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+        $data['slug'] = $slug;
+
+        $data['is_active'] = $request->has('is_active') ? true : false;
+
+        // merge meta arrays carefully
+        $meta = is_array($interview->meta) ? $interview->meta : [];
+        $incomingMeta = $data['meta'] ?? [];
+        $meta = array_merge($meta, is_array($incomingMeta) ? $incomingMeta : []);
+        $data['meta'] = $meta;
+
+        // If featured is newly enabled here and no featured_order given, assign next available
+        $wasFeatured = isset($interview->meta['featured_home']) && $interview->meta['featured_home'];
+        $willBeFeatured = isset($data['meta']['featured_home']) && $data['meta']['featured_home'];
+
+        if ($willBeFeatured && empty($data['meta']['featured_order'])) {
+            $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
+            $data['meta']['featured_order'] = $maxOrder ? $maxOrder + 1 : 1;
+        }
+
+        // If featured was removed, ensure we remove featured_order and resequence after update
+        $shouldResequenceAfter = false;
+        if (!$willBeFeatured && $wasFeatured) {
+            if (isset($data['meta']['featured_order'])) unset($data['meta']['featured_order']);
+            $shouldResequenceAfter = true;
+        }
+
+        // If no sort_order provided, default to next highest sort_order
+        if (empty($data['meta']['sort_order'])) {
+            $maxSort = Interview::all()->map(fn($it) => isset($it->meta['sort_order']) ? intval($it->meta['sort_order']) : 0)->max();
+            $data['meta']['sort_order'] = $maxSort ? $maxSort + 1 : 1;
+        }
+
+        $interview->update($data);
+
+        if ($shouldResequenceAfter) {
+            $this->resequenceFeatured();
+        }
+
+        return redirect('admins/interviews')->with('success', 'Interview updated successfully.');
+    }
+
+    /**
+     * Toggle active state for an interview.
+     */
+    public function toggleActive($id)
+    {
+        $interview = Interview::findOrFail($id);
+        $interview->is_active = ! (bool) $interview->is_active;
+        $interview->save();
+        return response()->json(['ok' => true, 'is_active' => $interview->is_active]);
+    }
+
+    /**
+     * Toggle featured flag for home:
+     *  - disable: remove flag and featured_order, then resequence others
+     *  - enable: ensure max 6 featured, append to end with featured_order
+     */
+    public function toggleFeature(Request $request, $id)
+    {
+        $interview = Interview::findOrFail($id);
+        $meta = is_array($interview->meta) ? $interview->meta : [];
+
+        $isFeatured = isset($meta['featured_home']) && $meta['featured_home'];
+
+        if ($isFeatured) {
+            // Turn off featured
+            $meta['featured_home'] = false;
+            unset($meta['featured_order']);
+            $interview->meta = $meta;
+            $interview->save();
+
+            // Resequence remaining featured items so their orders are contiguous
+            $this->resequenceFeatured();
+
+            return response()->json(['ok' => true, 'featured' => false]);
+        }
+
+        // Enabling: check current count to enforce max 6
+        $currentFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
+        if ($currentFeatured >= 6) {
+            return response()->json(['ok' => false, 'message' => 'Maximum of 6 featured interviews allowed'], 422);
+        }
+
+        // Enable featured and set its featured_order to the next number
+        $meta['featured_home'] = true;
+        $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
+        $meta['featured_order'] = $maxOrder ? $maxOrder + 1 : 1;
+        $interview->meta = $meta;
+        $interview->save();
+
+        return response()->json(['ok' => true, 'featured' => true, 'order' => $meta['featured_order']]);
+    }
+
+    /**
+     * Delete an interview and resequence featured items.
+     */
+    public function destroy($id)
+    {
+        $interview = Interview::findOrFail($id);
+        $interview->delete();
+        $this->resequenceFeatured();
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Ensure featured_order for featured interviews are contiguous starting at 1.
+     */
+    protected function resequenceFeatured()
+    {
+        $featured = Interview::all()
+            ->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])
+            ->sortBy(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)
+            ->values();
+
+        foreach ($featured as $index => $item) {
+            $meta = is_array($item->meta) ? $item->meta : [];
+            $meta['featured_order'] = $index + 1; // 1-based
+            $item->meta = $meta;
+            $item->save();
+        }
+    }
+
+    /**
+     * Try to get video duration in seconds using ffprobe. Returns float seconds or null.
+     */
+    protected function getVideoDurationSeconds(string $filePath): ?float
+    {
+        if (!file_exists($filePath)) return null;
+        // check ffprobe availability
+        $which = null;
+        if (function_exists('shell_exec')) {
+            $which = trim(shell_exec('command -v ffprobe 2>/dev/null')) ?: null;
+        }
+        if (empty($which)) return null;
+
+        // run ffprobe
+        $cmd = escapeshellcmd($which) . " -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 " . escapeshellarg($filePath);
+        $out = null;
+        if (function_exists('shell_exec')) {
+            $out = trim(shell_exec($cmd));
+        }
+        if ($out === null || $out === '') return null;
+        $seconds = floatval($out);
+        return $seconds > 0 ? $seconds : null;
+    }
+
+    /**
+     * Format seconds into H:MM:SS or MM:SS
+     */
+    protected function formatDuration(float $seconds): string
+    {
+        $seconds = intval(round($seconds));
+        $h = intdiv($seconds, 3600);
+        $m = intdiv($seconds % 3600, 60);
+        $s = $seconds % 60;
+        if ($h > 0) return sprintf('%d:%02d:%02d', $h, $m, $s);
+        return sprintf('%02d:%02d', $m, $s);
+    }
+}
+

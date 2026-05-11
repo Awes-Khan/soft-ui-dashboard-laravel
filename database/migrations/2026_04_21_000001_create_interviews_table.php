@@ -22,6 +22,7 @@ class CreateInterviewsTable extends Migration
             $table->text('description')->nullable();
             $table->string('video_url')->nullable();
             $table->string('thumbnail')->nullable();
+            $table->JSON('meta')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
