@@ -87,6 +87,7 @@ class HomepageController extends Controller
                 $insights = [
                     'title' => $ins->title,
                     'content' => $ins->content,
+                    'background_video' => $ins->background_video ? $urlFor($ins->background_video) : null,
                     'cards' => $cards,
                     'cta' => $meta['cta'] ?? null,
                 ];
@@ -186,6 +187,7 @@ class HomepageController extends Controller
                 $resources = [
                     'title' => $rs->title,
                     'content' => $rs->content,
+                    'background_video' => $ins->background_video ? $urlFor($ins->background_video) : null,
                     'button_text' => $meta['cta']['button_text'] ?? null,
                     'button_url' => $meta['cta']['button_url'] ?? null,
                     'image' => $urlFor($rs->background_image),
