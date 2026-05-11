@@ -7,6 +7,7 @@ use App\Models\Interview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class PageController extends Controller
 {
@@ -78,7 +79,7 @@ class PageController extends Controller
         // simple file storage helper (public disk)
         $storeFile = function ($file, $path) {
             try {
-                return $file->store($path, 'public');
+                return Storage::disk('s3')->putFile($path, $file, ['visibility' => 'public']);
             } catch (\Exception $e) {
                 return null;
             }

@@ -7,7 +7,6 @@ use App\Models\Section;
 use App\Models\Interview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Storage;
 
 class HomepageController extends Controller
 {
@@ -28,10 +27,7 @@ class HomepageController extends Controller
 
             // helper to resolve public URLs for stored files
             $urlFor = function ($path) {
-                if (empty($path)) return null;
-                // if path already looks like a URL, return as-is
-                if (preg_match('#^https?://#i', $path)) return $path;
-                return Storage::disk('public')->url(ltrim($path, '/'));
+                return media_url($path, 's3');
             };
 
             // HERO / landing
@@ -132,19 +128,13 @@ class HomepageController extends Controller
                         $order = isset($metaIt['featured_order']) ? intval($metaIt['featured_order']) : PHP_INT_MAX;
 
                         $thumb = $it->thumbnail ?? null;
-                        if ($thumb && !preg_match('#^https?://#i', $thumb)) {
-                            $thumb = Storage::disk('public')->url(ltrim($thumb, '/'));
-                        }
+                        $thumb = media_url($thumb, 's3');
 
                         $vertical = $metaIt['vertical_thumbnail'] ?? null;
-                        if ($vertical && !preg_match('#^https?://#i', $vertical)) {
-                            $vertical = Storage::disk('public')->url(ltrim($vertical, '/'));
-                        }
+                        $vertical = media_url($vertical, 's3');
 
                         $video = $it->video_url ?? null;
-                        if ($video && !preg_match('#^https?://#i', $video)) {
-                            $video = Storage::disk('public')->url(ltrim($video, '/'));
-                        }
+                        $video = media_url($video, 's3');
 
                         $buffer[] = [
                             'order' => $order,
@@ -223,6 +213,4 @@ class HomepageController extends Controller
         return response()->json($response);
     }
 }
-
-
 

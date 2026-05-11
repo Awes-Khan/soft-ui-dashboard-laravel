@@ -58,7 +58,7 @@
 					  <div class="form-text text-xs text-muted">Upload a background video for the resources section.</div>
 					  @error('video')<div class="invalid-feedback">{{ $message }}</div>@enderror
 					  @if(!empty($section->background_video))
-						<div class="mt-2"><a href="{{ asset('storage/' . ltrim($section->background_video,'/')) }}" target="_blank">Current Background Video</a></div>
+						<div class="mt-2"><a href="{{ media_url($section->background_video) }}" target="_blank">Current Background Video</a></div>
 					  @endif
 					</div>
 				  </div>
@@ -141,7 +141,7 @@
 							  <div class="col-md-4">
 								<label class="form-control-label d-block">Preview</label>
 								<div class="mt-2 resource-bg-preview" style="min-height:80px;">
-								  <img alt="background preview" class="img-fluid border-radius-lg resource-bg-img {{ (!empty($cbackground) ? '' : 'd-none') }}" id="resource-bg-img-{{ $i }}" src="{{ !empty($cbackground) ? asset('storage/' . ltrim($cbackground, '/')) : '' }}" style="max-height:80px;" />
+								  <img alt="background preview" class="img-fluid border-radius-lg resource-bg-img {{ (!empty($cbackground) ? '' : 'd-none') }}" id="resource-bg-img-{{ $i }}" src="{{ !empty($cbackground) ? media_url($cbackground) : '' }}" style="max-height:80px;" />
 								</div>
 							  </div>
 							</div>
@@ -338,6 +338,8 @@
 	});
   </script>
 @endsection
+
+
 
 
 

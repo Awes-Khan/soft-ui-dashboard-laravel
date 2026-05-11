@@ -106,7 +106,7 @@
                     <div class="mb-3">
                       <img
                         id="hero-image-preview"
-                        src="{{ !empty($section->background_image) ? asset('storage/' . ltrim($section->background_image, '/')) : '' }}"
+                        src="{{ !empty($section->background_image) ? media_url($section->background_image) : '' }}"
                         alt="Background image"
                         class="img-fluid border-radius-lg shadow-sm {{ (!empty($section->background_image) ? '' : 'd-none') }}"
                         style="max-height: 220px;"
@@ -119,7 +119,7 @@
                         controls
                       >
                         @if (!empty($section->background_video))
-                          <source src="{{ asset('storage/' . ltrim($section->background_video, '/')) }}" />
+                          <source src="{{ media_url($section->background_video) }}" />
                         @endif
                       </video>
                     </div>

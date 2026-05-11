@@ -66,7 +66,7 @@
 						<div class="form-text text-xs text-muted">Upload a background image for the Interviews section.</div>
 						@error('image')<div class="invalid-feedback">{{ $message }}</div>@enderror
 						@if(!empty($section->background_image))
-						  <div class="mt-2"><img src="{{ asset('storage/' . ltrim($section->background_image,'/')) }}" style="max-width:200px;" alt="current background" /></div>
+						  <div class="mt-2"><img src="{{ media_url($section->background_image) }}" style="max-width:200px;" alt="current background" /></div>
 						@endif
 					  </div>
 				  </div>
@@ -88,7 +88,7 @@
 								<div class="d-flex align-items-center w-100">
 								  <div style="width:56px;height:56px;flex-shrink:0;">
 									@if(!empty($iv->thumbnail))
-									  <img src="{{ asset('storage/' . ltrim($iv->thumbnail,'/')) }}" alt="thumb" class="img-fluid border-radius-lg" style="max-height:56px;" />
+									  <img src="{{ media_url($iv->thumbnail) }}" alt="thumb" class="img-fluid border-radius-lg" style="max-height:56px;" />
 									@else
 									  <div class="bg-light border" style="width:56px;height:56px;border-radius:6px"></div>
 									@endif
@@ -115,7 +115,7 @@
 								<div class="d-flex align-items-center w-100">
 								  <div style="width:56px;height:56px;flex-shrink:0;">
 									@if(!empty($item->thumbnail))
-									  <img src="{{ asset('storage/' . ltrim($item->thumbnail,'/')) }}" alt="thumb" class="img-fluid border-radius-lg" style="max-height:56px;" />
+									  <img src="{{ media_url($item->thumbnail) }}" alt="thumb" class="img-fluid border-radius-lg" style="max-height:56px;" />
 									@else
 									  <div class="bg-light border" style="width:56px;height:56px;border-radius:6px"></div>
 									@endif

@@ -60,7 +60,7 @@
                 <div class="col-md-6">
                   <div class="form-group">
                     <label class="form-control-label d-block">Image</label>
-                    <img id="partnership-image-preview" src="{{ !empty($section->background_image) ? asset('storage/' . ltrim($section->background_image, '/')) : '' }}" alt="Partnership image" class="img-fluid border-radius-lg shadow-sm mb-2 {{ !empty($section->background_image) ? '' : 'd-none' }}" style="max-height:180px;" />
+                    <img id="partnership-image-preview" src="{{ !empty($section->background_image) ? media_url($section->background_image) : '' }}" alt="Partnership image" class="img-fluid border-radius-lg shadow-sm mb-2 {{ !empty($section->background_image) ? '' : 'd-none' }}" style="max-height:180px;" />
                     <input id="image" name="image" type="file" class="form-control js-editable" accept="image/*" {{ $startInEdit ? '' : 'disabled' }} />
                     @error('image')<div class="invalid-feedback">{{ $message }}</div>@enderror
                   </div>
@@ -71,7 +71,7 @@
                     <label class="form-control-label d-block">Video</label>
                     <video id="partnership-video-preview" class="w-100 border-radius-lg shadow-sm mb-2 {{ !empty($videoUrl) ? '' : 'd-none' }}" style="max-height:180px;" controls>
                       @if(!empty($videoUrl))
-                        <source src="{{ asset('storage/' . ltrim($videoUrl, '/')) }}" />
+                        <source src="{{ media_url($videoUrl) }}" />
                       @endif
                     </video>
                     <input id="video" name="video" type="file" class="form-control js-editable" accept="video/mp4,video/webm,video/ogg" {{ $startInEdit ? '' : 'disabled' }} />
@@ -82,7 +82,7 @@
                 <div class="col-md-6">
                   <div class="form-group">
                     <label class="form-control-label d-block">End Image</label>
-                    <img id="partnership-end-image-preview" src="{{ !empty($endImage) ? asset('storage/' . ltrim($endImage, '/')) : '' }}" alt="End image" class="img-fluid border-radius-lg shadow-sm mb-2 {{ !empty($endImage) ? '' : 'd-none' }}" style="max-height:180px;" />
+                    <img id="partnership-end-image-preview" src="{{ !empty($endImage) ? media_url($endImage) : '' }}" alt="End image" class="img-fluid border-radius-lg shadow-sm mb-2 {{ !empty($endImage) ? '' : 'd-none' }}" style="max-height:180px;" />
                     <input id="end_image" name="end_image" type="file" class="form-control js-editable" accept="image/*" {{ $startInEdit ? '' : 'disabled' }} />
                     @error('end_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
                   </div>
@@ -176,5 +176,4 @@
       });
     </script>
 @endsection
-
 

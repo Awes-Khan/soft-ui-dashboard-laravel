@@ -1,4 +1,3 @@
-
 @extends('layouts.user_type.auth')
 
 @section('content')
@@ -76,7 +75,7 @@
 					/>
 					@error('video')<div class="invalid-feedback">{{ $message }}</div>@enderror
 					@if(!empty($section->background_video))
-					  <div class="mt-2"><a href="{{ asset('storage/' . ltrim($section->background_video,'/')) }}" target="_blank">Current Background video</a></div>
+					<div class="mt-2"><a href="{{ media_url($section->background_video) }}" target="_blank">Current Background video</a></div>
 					@endif
 				  </div>
 
@@ -420,6 +419,4 @@
 	});
   </script>
 @endsection
-
-
 

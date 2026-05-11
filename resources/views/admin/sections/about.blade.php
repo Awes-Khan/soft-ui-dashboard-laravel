@@ -77,7 +77,7 @@
                         <div class="flex-shrink-0">
                           <img
                             id="about-image-preview"
-                            src="{{ !empty($imagePath) ? asset('storage/' . ltrim($imagePath, '/')) : '' }}"
+                            src="{{ !empty($imagePath) ? media_url($imagePath) : '' }}"
                             alt="Background image"
                             class="img-fluid border-radius-lg shadow-sm {{ (!empty($imagePath) ? '' : 'd-none') }}"
                             style="max-height: 180px; max-width: 280px;"
