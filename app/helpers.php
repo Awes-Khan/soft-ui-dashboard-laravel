@@ -45,7 +45,7 @@ if (! function_exists('media_url')) {
      * @param string $disk
      * @return string|null
      */
-    function media_url(?string $path, string $disk): ?string
+    function media_url(?string $path, string $disk = 's3'): ?string
     {
         if (empty($path)) {
             return null;
