@@ -23,6 +23,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::prefix('v1')->group(function () {
 //    Homepage aggregate
     Route::get('homepage', [\App\Http\Controllers\Api\V1\HomepageController::class, 'index']);
+    Route::get('playbook', [\App\Http\Controllers\Api\V1\PlaybookController::class, 'mockAPIData']);
 // Partner-based authentication endpoints - these need to set session cookies, serve them under the web middleware
     Route::middleware('web')->group(function () {
         Route::get('auth/check', [AuthController::class, 'check']);
@@ -32,4 +33,4 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/check', [\App\Http\Controllers\Api\V1\AuthController::class, 'checkToken']);
 });
 
-
+Route::get('pages/playbook', [\App\Http\Controllers\Api\V1\PlaybookController::class, 'index']);
