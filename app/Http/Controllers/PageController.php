@@ -51,8 +51,10 @@ class PageController extends Controller
             $validatedMeta = $validated['meta'];
 
             // extract cards if present so we can merge them per-index
+            $cardsProvided = false;
             $validatedCards = [];
-            if (isset($validatedMeta['cards']) && is_array($validatedMeta['cards'])) {
+            if (array_key_exists('cards', $validatedMeta) && is_array($validatedMeta['cards'])) {
+                $cardsProvided = true;
                 $validatedCards = $validatedMeta['cards'];
                 unset($validatedMeta['cards']);
             }
@@ -73,6 +75,18 @@ class PageController extends Controller
 
                 // merge incoming card fields on top of existing card entry
                 $meta['cards'][$i] = array_merge($meta['cards'][$i], is_array($cardVals) ? $cardVals : []);
+            }
+            // If the request explicitly provided a cards array, trim any leftover entries
+            // from existing meta so removals are persisted. We preserve merged data for
+            // indexes provided, but delete any entries beyond the new length.
+            if ($cardsProvided) {
+                // Ensure indexes are sequential and drop extras
+                $meta['cards'] = array_values($meta['cards']);
+                $meta['cards'] = array_slice($meta['cards'], 0, count($validatedCards));
+                // If an explicit empty array was sent, make sure cards is empty
+                if (count($validatedCards) === 0) {
+                    $meta['cards'] = [];
+                }
             }
         }
 
