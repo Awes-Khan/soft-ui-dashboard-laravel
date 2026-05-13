@@ -1,4 +1,3 @@
-
 <aside class="sidenav navbar navbar-vertical navbar-expand-xs border-0 border-radius-xl my-3 fixed-start ms-3 " id="sidenav-main">
   <div class="sidenav-header">
     <i class="fas fa-times p-3 cursor-pointer text-secondary opacity-5 position-absolute end-0 top-0 d-none d-xl-none" aria-hidden="true" id="iconSidenav"></i>
@@ -34,19 +33,19 @@
 {{--      </li>--}}
 
 	      @php
-            $editHomeActive = Request::is('admins/sections/*');
-	        $homeSections = [
-	          'landing' => 'Landing',
-	          'partnership' => 'Partnership',
-	          'about' => 'About',
-	          'insights' => 'Insights',
-	          'interviews' => 'Interviews',
+            $editHomeActive = (Request::is('admins/sections/*') && (!Request::is('admins/sections/playbook-main*')));
+            $homeSections = [
+          'landing' => 'Landing',
+          'partnership' => 'Partnership',
+          'about' => 'About',
+          'insights' => 'Insights',
+          'interviews' => 'Interviews',
           'resources' => 'Resources',
         ];
       @endphp
 
 	      <li class="nav-item">
-          <a class="nav-link {{ (Request::is('admins/sections/*') ? 'active' : '') }}" data-bs-toggle="collapse" href="#edit-home-page" role="button"
+          <a class="nav-link {{ (Request::is('admins/sections/*') && (!Request::is('admins/sections/playbook-main*')) ? 'active' : '') }}" data-bs-toggle="collapse" href="#edit-home-page" role="button"
 	          aria-expanded="{{ ($editHomeActive ? 'true' : 'false') }}" aria-controls="edit-home-page">
 	          <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg"
@@ -87,6 +86,49 @@
 	            @endforeach
 	          </ul>
 	        </div>
+      </li>
+
+      <li class="nav-item">
+        @php $playbookOpen = Request::is('admins/playbooks*') || Request::is('admins/sections/playbook-main*'); @endphp
+        <a class="nav-link {{ ($playbookOpen ? 'active' : '') }}" data-bs-toggle="collapse" href="#playbook-section" role="button"
+            aria-expanded="{{ ($playbookOpen ? 'true' : 'false') }}" aria-controls="playbook-section">
+          <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
+            <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+              <title>playbook</title>
+              <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                <g transform="translate(-1869.000000, -293.000000)" fill="#FFFFFF" fill-rule="nonzero">
+                  <g transform="translate(1716.000000, 291.000000)">
+                    <g transform="translate(153.000000, 2.000000)">
+                      <path class="color-background opacity-6" d="M2,4 C2,2.895 2.895,2 4,2 L30,2 C31.105,2 32,2.895 32,4 L32,38 C32,39.105 31.105,40 30,40 L4,40 C2.895,40 2,39.105 2,38 L2,4 Z"></path>
+                      <path class="color-background" d="M36,6 L38,6 C39.105,6 40,6.895 40,8 L40,40 C40,41.105 39.105,42 38,42 L10,42 C8.895,42 8,41.105 8,40 L8,38 L30,38 C31.105,38 32,37.105 32,36 L32,6 L36,6 Z"></path>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <span class="nav-link-text ms-1">Playbook</span>
+          <div class="ms-auto text-end">
+            <i class="fas fa-chevron-down text-xs"></i>
+          </div>
+        </a>
+
+        <div class="collapse {{ ($playbookOpen ? 'show' : '') }}" id="playbook-section">
+          <ul class="nav nav-sm flex-column ms-4 mt-1 ps-3 border-start border-secondary border-opacity-25 list-unstyled">
+            <li class="nav-item">
+              <a class="nav-link py-1 {{ (Request::is('admins/sections/playbook-main*') ? 'active' : '') }}" href="{{ url('admins/sections/playbook-main/edit') }}">
+                <span class="sidenav-mini-icon text-xs">M</span>
+                <span class="sidenav-normal ms-2">Playbook Main Section</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link py-1 {{ (Request::is('admins/playbooks*') ? 'active' : '') }}" href="{{ url('admins/playbooks/edit') }}">
+                <span class="sidenav-mini-icon text-xs">T</span>
+                <span class="sidenav-normal ms-2">Tabs Section</span>
+              </a>
+            </li>
+          </ul>
+        </div>
       </li>
 <!-- Will enable the sidebar menus when required -->
 <!--
@@ -276,5 +318,5 @@
 			    </ul> -->
       </ul>
     </div>
-	  </div>
+  	</div>
 </aside>
