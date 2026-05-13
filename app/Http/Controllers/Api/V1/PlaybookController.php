@@ -20,7 +20,8 @@ class PlaybookController extends Controller
         $playbooks = Playbook::where('is_active', true)->orderBy('section_sort_order')->get();
         $payload = [];
         foreach ($playbooks as $playbook) {
-            $columns = is_array($playbook->columns) ? $playbook->columns : [];
+            $cols = is_string($playbook->columns) ? json_decode($playbook->columns, true) : [];
+            $columns = is_array($cols) ? $cols : [];
             $columnPayload = [];
             foreach ($columns as $column) {
                 $boxes = [];
