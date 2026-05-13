@@ -5,6 +5,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InfoUserController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Admin\InterviewController;
+use App\Http\Controllers\Admin\PlaybookController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\ResetController;
 use App\Http\Controllers\SessionsController;
@@ -66,8 +67,14 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
 		return view('static-sign-up');
 	})->name('sign-up');
 
-	// Section management under /admins/sections/{name}
-	Route::prefix('sections')->group(function () {
+    // Playbook admin management
+    Route::prefix('playbooks')->group(function () {
+        Route::get('edit', [PlaybookController::class, 'edit']);
+        Route::put('/', [PlaybookController::class, 'update']);
+    });
+
+    // Section management under /admins/sections/{name}
+    Route::prefix('sections')->group(function () {
 		// maps to /admins/sections/{name}/edit
 		Route::get('{name}/edit', [PageController::class, 'edit']);
 		// maps to PUT /admins/sections/{name}
