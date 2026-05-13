@@ -4,100 +4,163 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Playbook;
+use App\Models\Section;
 use Illuminate\Http\Request;
 
 class PlaybookController extends Controller
 {
     public function index(Request $request)
     {
-        $playbook = Playbook::where('name', 'playbook')->first();
-        $meta = $playbook && is_array($playbook->meta) ? $playbook->meta : [];
-        $sections = isset($meta['sections']) && is_array($meta['sections']) ? $meta['sections'] : [];
 
-        $urlFor = function ($path) {
-            return media_url($path, 's3');
-        };
+        //fetch playbook main from sections table
+            $playbook_main_section = Section::where('name', 'playbook-main')->first();
+             $urlFor = function ($path) {
+                return media_url($path, 's3');
+            };
 
-        $normalizeArray = function ($value) {
-            return is_array($value) ? $value : [];
-        };
+             $playbooks = Playbook::where('is_active', true)->orderBy('section_sort_order')->get();
+             $payload = [];
+             foreach ($playbooks as $playbook) {
+                 $columns = is_array($playbook->columns) ? $playbook->columns : [];
+                 $columnPayload = [];
+                 foreach ($columns as $column) {
+                     $boxes = [];
+                     foreach ($column['boxes'] ?? [] as $box) {
+                         $boxes[] = [
+                             'heading' => $box['heading'] ?? null,
+                             'hasIcon' => !empty($box['hasIcon']),
+                             'icon'    => $box['icon'] ?? null,
+                             'content' => $box['content'] ?? null,
+                             'footerText' => $box['footerText'] ?? null,
+                             'footerClass' => $box['footerClass'] ?? null,
+                         ];
+                     }
 
-        $sortByOrder = function (array $items) {
-            usort($items, function ($a, $b) {
-                $aOrder = isset($a['sort_order']) ? intval($a['sort_order']) : 0;
-                $bOrder = isset($b['sort_order']) ? intval($b['sort_order']) : 0;
-                return $aOrder <=> $bOrder;
-            });
-            return $items;
-        };
+                     $indicators = [];
+                     foreach ($column['indicators'] ?? [] as $indicator) {
+                         $indicators[] = [
+                             'progress' => $indicator['progress'] ?? null,
+                             'text' => $indicator['text'] ?? null,
+                         ];
+                     }
 
-        $sections = $sortByOrder($sections);
-        $payload = [];
+                     $listItems = [];
+                     foreach ($column['list'] ?? [] as $list) {
+                         $listItems[] = [
+                             'title' => $list['title'] ?? null,
+                             'text' => $list['text'] ?? null,
+                         ];
+                     }
 
-        foreach ($sections as $sectionRow) {
-            $columns = $normalizeArray($sectionRow['columns'] ?? []);
-            $columns = $sortByOrder($columns);
+                     $columnPayload[] = [
+                         'heading' => $column['heading'] ?? null,
+                         'source' => $column['source'] ?? null,
+                         'boxes' => $boxes,
+                         'indicators' => $indicators,
+                         'list' => $listItems,
+                     ];
+                 }
 
-            $columnPayload = [];
-            foreach ($columns as $column) {
-                $boxes = [];
-                foreach ($normalizeArray($column['boxes'] ?? []) as $box) {
-                    $boxes[] = [
-                        'heading' => $box['heading'] ?? null,
-                        'hasIcon' => !empty($box['hasIcon']),
-                        'icon' => !empty($box['icon']) ? $urlFor($box['icon']) : null,
-                        'content' => $box['content'] ?? null,
-                        'footerText' => $box['footerText'] ?? null,
-                    ];
-                }
+                 $payload[] = [
+                     'id' => $playbook->id ?? null,
+                     'title' => $playbook->section_title ?? null,
+                     'subTitle' => $playbook->section_subtitle ?? null,
+                     'mainImage' => !empty($playbook->mainImage) ? $urlFor($playbook->mainImage) : null,
+                     'columns' => $columnPayload,
+                 ];
+             }
 
-                $indicators = [];
-                foreach ($normalizeArray($column['indicators'] ?? []) as $indicator) {
-                    $indicators[] = [
-                        'progress' => $indicator['progress'] ?? null,
-                        'text' => $indicator['text'] ?? null,
-                    ];
-                }
 
-                $listItems = [];
-                foreach ($normalizeArray($column['list'] ?? []) as $item) {
-                    $listItems[] = [
-                        'title' => $item['title'] ?? null,
-                        'text' => $item['text'] ?? null,
-                    ];
-                }
-
-                $columnPayload[] = [
-                    'heading' => $column['heading'] ?? null,
-                    'source' => $column['source'] ?? null,
-                    'boxes' => $boxes,
-                    'indicators' => $indicators,
-                    'list' => $listItems,
-                ];
-            }
-
-            $payload[] = [
-                'id' => $sectionRow['id'] ?? null,
-                'title' => $sectionRow['title'] ?? null,
-                'subTitle' => $sectionRow['subTitle'] ?? null,
-                'mainImage' => !empty($sectionRow['mainImage']) ? $urlFor($sectionRow['mainImage']) : null,
-                'columns' => $columnPayload,
-            ];
-        }
         $response = [
-            'title' => $playbook->title ?? null,
-            'content' => $playbook->content ?? null,
-            'background_image' => !empty($playbook->background_image) ? $urlFor($playbook->background_image) : null,
+            'title' => $playbook_main_section->title ?? null,
+            'content' => $playbook_main_section->content ?? null,
+            'background_image' => !empty($playbook_main_section->background_image) ? $urlFor($playbook_main_section->background_image) : null,
             'sections' => $payload,
         ];
 
         return response()->json($response);
+
+//        $playbook = Playbook::where('name', 'playbook')->first();
+//        $meta = $playbook && is_array($playbook->meta) ? $playbook->meta : [];
+//        $sections = isset($meta['sections']) && is_array($meta['sections']) ? $meta['sections'] : [];
+//
+//        $urlFor = function ($path) {
+//            return media_url($path, 's3');
+//        };
+//
+//        $normalizeArray = function ($value) {
+//            return is_array($value) ? $value : [];
+//        };
+//
+//        $sortByOrder = function (array $items) {
+//            usort($items, function ($a, $b) {
+//                $aOrder = isset($a['sort_order']) ? intval($a['sort_order']) : 0;
+//                $bOrder = isset($b['sort_order']) ? intval($b['sort_order']) : 0;
+//                return $aOrder <=> $bOrder;
+//            });
+//            return $items;
+//        };
+//
+//        $sections = $sortByOrder($sections);
+//        $payload = [];
+//
+//        foreach ($sections as $sectionRow) {
+//            $columns = $normalizeArray($sectionRow['columns'] ?? []);
+//            $columns = $sortByOrder($columns);
+//
+//            $columnPayload = [];
+//            foreach ($columns as $column) {
+//                $boxes = [];
+//                foreach ($normalizeArray($column['boxes'] ?? []) as $box) {
+//                    $boxes[] = [
+//                        'heading' => $box['heading'] ?? null,
+//                        'hasIcon' => !empty($box['hasIcon']),
+//                        'icon' => !empty($box['icon']) ? $urlFor($box['icon']) : null,
+//                        'content' => $box['content'] ?? null,
+//                        'footerText' => $box['footerText'] ?? null,
+//                    ];
+//                }
+//
+//                $indicators = [];
+//                foreach ($normalizeArray($column['indicators'] ?? []) as $indicator) {
+//                    $indicators[] = [
+//                        'progress' => $indicator['progress'] ?? null,
+//                        'text' => $indicator['text'] ?? null,
+//                    ];
+//                }
+//
+//                $listItems = [];
+//                foreach ($normalizeArray($column['list'] ?? []) as $item) {
+//                    $listItems[] = [
+//                        'title' => $item['title'] ?? null,
+//                        'text' => $item['text'] ?? null,
+//                    ];
+//                }
+//
+//                $columnPayload[] = [
+//                    'heading' => $column['heading'] ?? null,
+//                    'source' => $column['source'] ?? null,
+//                    'boxes' => $boxes,
+//                    'indicators' => $indicators,
+//                    'list' => $listItems,
+//                ];
+//            }
+//
+//            $payload[] = [
+//                'id' => $sectionRow['id'] ?? null,
+//                'title' => $sectionRow['title'] ?? null,
+//                'subTitle' => $sectionRow['subTitle'] ?? null,
+//                'mainImage' => !empty($sectionRow['mainImage']) ? $urlFor($sectionRow['mainImage']) : null,
+//                'columns' => $columnPayload,
+//            ];
+//        }
+
     }
     public function mockAPIData(Request $request){
         $data = [
             'title' => 'title',
             'description' => 'description',
-            'image' => null,
+            'background_image' => null,
 
             'sections' => [
                 [

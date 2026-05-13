@@ -14,7 +14,14 @@ class PageController extends Controller
     public function edit($name)
     {
         $section = Section::firstOrCreate(['name' => $name]);
-        $view = View::exists("admin.sections.$name") ? "admin.sections.$name" : 'admin.sections.edit';
+        // prefer admin.playbooks.* views, then admin.sections.*, then fallback to generic edit
+        if (View::exists("admin.playbooks.$name")) {
+            $view = "admin.playbooks.$name";
+        } elseif (View::exists("admin.sections.$name")) {
+            $view = "admin.sections.$name";
+        } else {
+            $view = 'admin.sections.edit';
+        }
 
         // If editing the interviews section, also load all interviews so blade can map selections
         if ($name === 'interviews') {
@@ -145,6 +152,17 @@ class PageController extends Controller
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
             // allow resources section background video
             if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
+            // ABOUT: small page with an optional background image
+        } elseif ($name === 'playbook-main') {
+            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
+            // legacy media picker support
+            if ($request->hasFile('media')) {
+                $file = $request->file('media');
+                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
+                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $section->background_video = $p; $section->background_image = null; } }
+                else { $p = $storeFile($file, 'sections'); if ($p) { $section->background_image = $p; $section->background_video = null; } }
+            }
         }
 
         // write meta and save the section
