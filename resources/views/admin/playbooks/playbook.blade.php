@@ -149,7 +149,7 @@
                           </div>
                         </div>
 
-                        <div class="d-flex justify-content-between align-items-center mt-4">
+                        <div class="d-flex justify-content-between align-items-center mt-4 playbook-columns-container">
                           <h6 class="mb-0">Columns</h6>
                           <button type="button" class="btn btn-sm btn-outline-primary js-playbook-control js-add-column {{ $startInEdit ? '' : 'd-none' }}">Add Column</button>
                         </div>
@@ -428,7 +428,7 @@
                         </div>
                       </div>
 
-                      <div class="d-flex justify-content-between align-items-center mt-4">
+                      <div class="d-flex justify-content-between align-items-center mt-4 playbook-column-container">
                         <h6 class="mb-0">Columns</h6>
                         <button type="button" class="btn btn-sm btn-outline-primary js-playbook-control js-add-column d-none" disabled>Add Column</button>
                       </div>
@@ -636,7 +636,7 @@
                 <img class="img-fluid border-radius-lg mt-2 d-none playbook-file-preview" style="max-height:120px;" alt="Main image preview" />
               </div>
             </div>
-            <div class="d-flex justify-content-between align-items-center mt-4">
+            <div class="d-flex justify-content-between align-items-center mt-4 playbook-column-container">
               <h6 class="mb-0">Columns</h6>
               <button type="button" class="btn btn-sm btn-outline-primary js-playbook-control js-add-column">Add Column</button>
             </div>
@@ -794,8 +794,8 @@
           if (header.querySelector('.js-toggle-section')) return;
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'btn btn-sm btn-outline-secondary ms-2 js-toggle-section';
-          btn.innerHTML = '<span class="toggle-icon">−</span>';
+          btn.className = 'btn btn-sm btn-outline-secondary ms-2 js-toggle-section px-2 py-1';
+          btn.innerHTML = '<span class="toggle-icon" style="font-size: 1.5rem;">−</span>';
           header.appendChild(btn);
           btn.addEventListener('click', function () {
             var card = sectionEl.querySelector('.playbook-section'); if (!card) return;
@@ -807,8 +807,17 @@
             var title = header.querySelector('.playbook-section-title');
             header.querySelectorAll('*').forEach(function (el) { if (el === title || el === btn) return; if (collapsed) el.style.display = 'none'; else el.style.display = ''; });
             // highlight title when collapsed
-            if (collapsed) { title.classList.add('bg-primary','text-white','px-2','rounded'); btn.querySelector('.toggle-icon').textContent = '+'; }
+            if (collapsed) { title.classList.add('bg-primary','text-white','px-2','rounded'); btn.querySelector('.toggle-icon').textContent = '+'; btn.querySelector('.toggle-icon').style.display = '' }
             else { title.classList.remove('bg-primary','text-white','px-2','rounded'); btn.querySelector('.toggle-icon').textContent = '−'; }
+            //select div next child to .playbook-column  div
+            var columnDiv = card.querySelector('.playbook-columns-container');
+            if(collapsed) {
+              columnDiv.classList.remove('d-flex');
+              columnDiv.classList.add('d-none');
+            } else {
+              columnDiv.classList.remove('d-none');
+              columnDiv.classList.add('d-flex');
+            }
           });
         });
       }

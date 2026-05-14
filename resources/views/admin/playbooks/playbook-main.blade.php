@@ -76,17 +76,7 @@
 
                 <div class="col-12">
                   <div class="form-group">
-                    <label class="form-control-label d-block">Background Media</label>
-
-                    <div class="btn-group mb-3" role="group" aria-label="Media type">
-                      <button type="button" id="media-kind-image" class="btn btn-sm btn-outline-secondary mb-0 js-editable-btn">
-                        Image
-                      </button>
-                      <button type="button" id="media-kind-video" class="btn btn-sm btn-outline-secondary mb-0 js-editable-btn">
-                        Video
-                      </button>
-                    </div>
-
+                    <label class="form-control-label d-block">Background Image</label>
                     <div class="mb-3">
                       <img
                         id="hero-image-preview"
@@ -95,7 +85,25 @@
                         class="img-fluid border-radius-lg shadow-sm {{ (!empty($section->background_image) ? '' : 'd-none') }}"
                         style="max-height: 220px;"
                       />
-
+                    </div>
+                    <input
+                      id="image"
+                      name="image"
+                      type="file"
+                      class="form-control @error('image') is-invalid @enderror js-editable"
+                      accept="image/*"
+                      {{ $startInEdit ? '' : 'disabled' }}
+                    />
+                    @error('image')
+                      <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                    <p class="text-xs text-secondary mt-1 mb-0">Image up to 50MB.</p>
+                  </div>
+                </div>
+                <div class="col-12">
+                  <div class="form-group">
+                    <label class="form-control-label d-block">Background Video</label>
+                    <div class="mb-3">
                       <video
                         id="hero-video-preview"
                         class="w-100 border-radius-lg shadow-sm {{ (!empty($section->background_video) ? '' : 'd-none') }}"
@@ -107,19 +115,18 @@
                         @endif
                       </video>
                     </div>
-
                     <input
-                      id="media"
-                      name="media"
+                      id="video"
+                      name="video"
                       type="file"
-                      class="form-control @error('media') is-invalid @enderror js-editable"
-                      accept="image/*,video/*"
+                      class="form-control @error('video') is-invalid @enderror js-editable"
+                      accept="video/*"
                       {{ $startInEdit ? '' : 'disabled' }}
                     />
-                    @error('media')
+                    @error('video')
                       <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
-                    <p class="text-xs text-secondary mt-1 mb-0">Image or MP4/WebM/Ogg video up to 50MB.</p>
+                    <p class="text-xs text-secondary mt-1 mb-0">MP4/WebM/Ogg video up to 50MB.</p>
                   </div>
                 </div>
               </div>
@@ -238,5 +245,4 @@
     });
   </script>
 @endsection
-
 
