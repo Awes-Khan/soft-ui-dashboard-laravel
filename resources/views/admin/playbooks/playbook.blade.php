@@ -64,16 +64,21 @@
                       $sectionTitle = old("meta.sections.$sIdx.title", $sectionRow['section_title'] ?? $sectionRow['title'] ?? '');
                       $sectionSubTitle = old("meta.sections.$sIdx.subTitle", $sectionRow['section_subtitle'] ?? $sectionRow['subTitle'] ?? '');
                       $sectionOrder = old("meta.sections.$sIdx.sort_order", $sectionRow['section_sort_order'] ?? $sectionRow['sort_order'] ?? '');
-                      $sectionImage = $sectionRow['mainImage'] ?? null;
+                      $sectionImage = old("meta.sections.$sIdx.mainImage", $sectionRow['mainImage'] ?? $sectionRow['mainImage'] ?? '');
                       $columns = old("meta.sections.$sIdx.columns", $sectionRow['columns'] ?? $sectionRow['columns'] ?? []);
                     @endphp
 
                     <div class="col-12 playbook-section-wrapper" data-section-index="{{ $sIdx }}">
                       <div class="card card-body border p-3 mb-4 playbook-section">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                          <h6 class="mb-0 playbook-section-title">Section - {{ $sectionTitle }}</h6>
-                          <button type="button" class="btn btn-sm btn-outline-danger js-playbook-control js-remove-section mt-2 {{ $startInEdit ? '' : 'd-none' }}" {{ $startInEdit ? '' : 'disabled' }}>Remove</button>
-                        </div>
+                         <!-- Toggle icon row -->
+                         <div class="d-flex justify-content-end align-items-start mb-1 playbook-section-toggle-row">
+                           <!-- Toggle button will be injected here by JS -->
+                         </div>
+                         <!-- Section title & remove button row -->
+                         <div class="d-flex justify-content-between align-items-center mb-2 playbook-section-header-row">
+                           <h6 class="mb-0 playbook-section-title">Section - {{ $sectionTitle }}</h6>
+                           <button type="button" class="btn bg-gradient-danger js-playbook-control js-remove-section mt-2 {{ $startInEdit ? '' : 'd-none' }}" {{ $startInEdit ? '' : 'disabled' }}>Remove Section</button>
+                         </div>
 
                         <div class="row g-3">
                           <div class="col-md-4">
@@ -400,7 +405,7 @@
                     <div class="card card-body border p-3 mb-4 playbook-section">
                       <div class="d-flex justify-content-between align-items-start mb-2">
                         <h6 class="mb-0 playbook-section-title">Section 1</h6>
-                        <button type="button" class="btn btn-sm btn-outline-danger js-playbook-control js-remove-section d-none" disabled>Remove</button>
+                        <button type="button" class="btn bg-gradient-danger js-playbook-control js-remove-section d-none" disabled>Remove Section</button>
                       </div>
 
                       <div class="row g-3">
@@ -535,8 +540,8 @@
         sections.forEach(function (sectionEl, sIdx) {
           // section-level index and visible title
           sectionEl.setAttribute('data-section-index', sIdx);
-          var sectionTitle = sectionEl.querySelector('.playbook-section-title');
-          if (sectionTitle) sectionTitle.textContent = 'Section ' + (sIdx + 1);
+          // var sectionTitle = sectionEl.querySelector('.playbook-section-title');
+          // if (sectionTitle) sectionTitle.textContent = 'Section ' + (sIdx + 1);
 
           // rewrite names for section-scoped fields
           var sectionFields = sectionEl.querySelectorAll('[data-section-field]');
@@ -789,7 +794,8 @@
       function attachSectionToggles() {
         if (!sectionsContainer) return;
         sectionsContainer.querySelectorAll('.playbook-section-wrapper').forEach(function (sectionEl) {
-          var header = sectionEl.querySelector('.d-flex.justify-content-between.align-items-start.mb-2');
+          // Find the new toggle row
+          var header = sectionEl.querySelector('.playbook-section-toggle-row');
           if (!header) return;
           if (header.querySelector('.js-toggle-section')) return;
           var btn = document.createElement('button');
@@ -804,11 +810,15 @@
             // toggle body
             children.forEach(function (ch, idx) { if (idx === 0) return; ch.style.display = collapsed ? 'none' : ''; });
             // in header keep only title visible when collapsed
-            var title = header.querySelector('.playbook-section-title');
-            header.querySelectorAll('*').forEach(function (el) { if (el === title || el === btn) return; if (collapsed) el.style.display = 'none'; else el.style.display = ''; });
+            // Now, also hide the section title & remove button row
+            var titleRow = sectionEl.querySelector('.playbook-section-header-row');
+            if (titleRow) titleRow.style.display = collapsed ? 'none' : '';
             // highlight title when collapsed
-            if (collapsed) { title.classList.add('bg-primary','text-white','px-2','rounded'); btn.querySelector('.toggle-icon').textContent = '+'; btn.querySelector('.toggle-icon').style.display = '' }
-            else { title.classList.remove('bg-primary','text-white','px-2','rounded'); btn.querySelector('.toggle-icon').textContent = '−'; }
+            var title = sectionEl.querySelector('.playbook-section-title');
+            if (title) {
+              if (collapsed) { title.classList.add('bg-primary','text-white','px-2','rounded'); btn.querySelector('.toggle-icon').textContent = '+'; btn.querySelector('.toggle-icon').style.display = '' }
+              else { title.classList.remove('bg-primary','text-white','px-2','rounded'); btn.querySelector('.toggle-icon').textContent = '−'; }
+            }
             //select div next child to .playbook-column  div
             var columnDiv = card.querySelector('.playbook-columns-container');
             if(collapsed) {

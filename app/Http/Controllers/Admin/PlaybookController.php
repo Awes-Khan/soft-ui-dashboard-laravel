@@ -41,9 +41,12 @@ class PlaybookController extends Controller
         $submittedKeys = [];
         foreach ($sections as $idx => $s) {
             $key = $s['id'] ?? null; $submittedKeys[] = $key;
-            $mainImage = $s['mainImage'] ?? null;
             $columns = $s['columns'] ?? null;
-            if ($request->hasFile("meta.sections.$idx.main_image_file")) $mainImage = $request->file("meta.sections.$idx.main_image_file")->store('playbook','public');
+            $mainImage = $s['mainImage'] ?? $existing->get($key)->mainImage ?? null;
+            if ($request->hasFile("meta.sections.$idx.main_image_file")) {
+                $mainImage = $request->file("meta.sections.$idx.main_image_file")->store('playbook');
+            }
+            if ($request->hasFile("meta.sections.$idx.main_image_file")) $mainImage = $request->file("meta.sections.$idx.main_image_file")->store('playbook');
             $data = [
                 'section_title'=>$s['title'] ?? null,
                 'section_subtitle'=>$s['subTitle'] ?? null,
