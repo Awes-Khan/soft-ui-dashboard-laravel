@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             SectionSeeder::class,
             AdminSeeder::class,
             PlaybookSeeder::class,
+            InterviewsSeeder::class,
         ]);
     }
 }
