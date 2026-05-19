@@ -14,11 +14,13 @@ class PageController extends Controller
     public function edit($name)
     {
         $section = Section::firstOrCreate(['name' => $name]);
-        // prefer admin.playbooks.* views, then admin.sections.*, then fallback to generic edit
+        // prefer admin.interviews.*, then admin.playbooks.*, then admin.sections.*, then fallback
         if (View::exists("admin.playbooks.$name")) {
             $view = "admin.playbooks.$name";
         } elseif (View::exists("admin.sections.$name")) {
             $view = "admin.sections.$name";
+        }elseif (View::exists("admin.interviews.$name")) {
+            $view = "admin.interviews.$name";
         } else {
             $view = 'admin.sections.edit';
         }
@@ -27,6 +29,11 @@ class PageController extends Controller
         if ($name === 'interviews') {
             $interviews = Interview::orderBy('created_at', 'desc')->get();
             return view($view, compact('section', 'name', 'interviews'));
+        }
+
+        // If editing the interviews main hero section, render the interviews.main view if present
+        if ($name === 'interview-main') {
+            return view($view, compact('section', 'name'));
         }
 
         return view($view, compact('section', 'name'));
@@ -171,6 +178,16 @@ class PageController extends Controller
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
             if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
             // legacy media picker support
+            if ($request->hasFile('media')) {
+                $file = $request->file('media');
+                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
+                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $section->background_video = $p; $section->background_image = null; } }
+                else { $p = $storeFile($file, 'sections'); if ($p) { $section->background_image = $p; $section->background_video = null; } }
+            }
+        } elseif ($name === 'interview-main') {
+            // main hero for Interviews page: allow image/video or legacy media picker
+            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['video_url'] = $p; } }
             if ($request->hasFile('media')) {
                 $file = $request->file('media');
                 $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');

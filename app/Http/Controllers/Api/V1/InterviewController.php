@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Interview;
+use App\Models\Section;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class InterviewController extends Controller
+{
+    private Interview $model;
+
+    public function __construct(Interview $interview)
+    {
+        $this->model = $interview;
+    }
+
+    /**
+     * GET /api/v1/interviews
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $interviews = $this->model->newQuery()
+            ->where('is_active', true)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $section = Section::where('name', 'interview-main')->first();
+        $urlFor = function ($path) { return media_url($path, 's3'); };
+
+        return response()->json([
+            'title' => $section->title ?? 'Interviews',
+            'content' => $section->content ?? "Explore in-depth interviews with CMOs from the world's top brands to learn how they unlock the power of AI to drive growth for their companies.",
+            'background_image' => !empty($section->background_image) ? $urlFor($section->background_image) : null,
+            'interviewData' => $interviews->map(fn(Interview $i) => $this->transformInterview($i))->values()->toArray(),
+            ],200);
+    }
+
+    /**
+     * Transform interview model into API shape.
+     */
+    private function transformInterview(Interview $interview): array
+    {
+        return [
+            'img' => $interview->thumbnail ? url($interview->thumbnail) : null,
+            'title' => $interview->title,
+            'desc' => $interview->description,
+            'name' => $interview->name,
+            'role' => $interview->designation,
+            'url' => $interview->video_url,
+        ];
+    }
+
+
+}
+

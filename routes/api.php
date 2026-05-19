@@ -24,6 +24,7 @@ Route::prefix('v1')->group(function () {
 //    Homepage aggregate
     Route::get('homepage', [\App\Http\Controllers\Api\V1\HomepageController::class, 'index']);
     Route::get('playbook', [\App\Http\Controllers\Api\V1\PlaybookController::class, 'index']);
+    Route::get('interviews', [\App\Http\Controllers\Api\V1\InterviewController::class, 'index']);
 // Partner-based authentication endpoints - these need to set session cookies, serve them under the web middleware
     Route::middleware('web')->group(function () {
         Route::get('auth/check', [AuthController::class, 'check']);
