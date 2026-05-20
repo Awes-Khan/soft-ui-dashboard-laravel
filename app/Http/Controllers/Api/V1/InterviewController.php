@@ -28,14 +28,15 @@ class InterviewController extends Controller
             ->get();
 
         $section = Section::where('name', 'interview-main')->first();
-        $urlFor = function ($path) { return media_url($path, 's3'); };
+        // use global helper for media urls
+        $urlFor = fn($path) => !empty($path) ? media_url($path, 's3') : null;
 
         return response()->json([
             'title' => $section->title ?? 'Interviews',
             'content' => $section->content ?? "Explore in-depth interviews with CMOs from the world's top brands to learn how they unlock the power of AI to drive growth for their companies.",
             'background_image' => !empty($section->background_image) ? $urlFor($section->background_image) : null,
             'interviewData' => $interviews->map(fn(Interview $i) => $this->transformInterview($i))->values()->toArray(),
-            ],200);
+        ], 200);
     }
 
     /**
@@ -44,7 +45,7 @@ class InterviewController extends Controller
     private function transformInterview(Interview $interview): array
     {
         return [
-            'img' => $interview->thumbnail ? url($interview->thumbnail) : null,
+            'img' => $interview->thumbnail ? media_url($interview->thumbnail, 's3') : null,
             'title' => $interview->title,
             'desc' => $interview->description,
             'name' => $interview->name,
