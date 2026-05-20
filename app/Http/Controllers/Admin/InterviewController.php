@@ -11,6 +11,21 @@ use Illuminate\Support\Facades\Storage;
 class InterviewController extends Controller
 {
     /**
+     * Maximum number of interviews that may be featured on home.
+     * Can be overridden via config('settings.max_featured_interviews') or env('MAX_FEATURED_INTERVIEWS').
+     */
+    protected $maxFeatured = 6;
+
+    /**
+     * Constructor — allow configuring maximum featured interviews.
+     */
+    public function __construct()
+    {
+        // prefer explicit config, otherwise default to 6
+        $this->maxFeatured = intval(config('settings.max_featured_interviews', 6));
+    }
+
+    /**
      * Show interviews management page.
      */
     public function index(Request $request)
@@ -97,7 +112,6 @@ class InterviewController extends Controller
             'meta.sort_order' => 'nullable|integer',
             'meta.duration' => 'nullable|string',
         ]);
-
         // handle thumbnail upload
         if ($request->hasFile('thumbnail')) {
             $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
@@ -132,6 +146,17 @@ class InterviewController extends Controller
 
         // normalize is_active
         $data['is_active'] = $request->has('is_active') ? true : false;
+
+        // If incoming request wants this interview to be featured, only allow when active and under limit
+        if (!empty($data['meta']['featured_home'])) {
+            if (empty($data['is_active'])) {
+                return redirect()->back()->withInput()->with('error', 'Interview must be active to be featured');
+            }
+            $currentFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
+            if ($currentFeatured >= $this->maxFeatured) {
+                return redirect()->back()->withInput()->with('error', 'Maximum of ' . $this->maxFeatured . ' featured interviews allowed');
+            }
+        }
 
         // If featured_home was requested but no featured_order provided, assign next available order
         if (!empty($data['meta']['featured_home']) && empty($data['meta']['featured_order'])) {
@@ -245,9 +270,15 @@ class InterviewController extends Controller
         $wasFeatured = isset($interview->meta['featured_home']) && $interview->meta['featured_home'];
         $willBeFeatured = isset($data['meta']['featured_home']) && $data['meta']['featured_home'];
 
-        if ($willBeFeatured && empty($data['meta']['featured_order'])) {
-            $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
-            $data['meta']['featured_order'] = $maxOrder ? $maxOrder + 1 : 1;
+        // If we're turning featured on for this interview (was not featured before), enforce active state and limit
+        if ($willBeFeatured && !$wasFeatured) {
+            if (empty($data['is_active'])) {
+                return redirect()->back()->withInput()->with('error', 'Interview must be active to be featured');
+            }
+            $currentFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
+            if ($currentFeatured >= $this->maxFeatured) {
+                return redirect()->back()->withInput()->with('error', 'Maximum of ' . $this->maxFeatured . ' featured interviews allowed');
+            }
         }
 
         // If featured was removed, ensure we remove featured_order and resequence after update
@@ -279,8 +310,24 @@ class InterviewController extends Controller
     {
         $interview = Interview::findOrFail($id);
         $interview->is_active = ! (bool) $interview->is_active;
+
+        // If we're deactivating, also remove featured flag and resequence featured items
+        $wasFeatured = isset($interview->meta['featured_home']) && $interview->meta['featured_home'];
+        if (! $interview->is_active && $wasFeatured) {
+            $meta = is_array($interview->meta) ? $interview->meta : [];
+            $meta['featured_home'] = false;
+            unset($meta['featured_order']);
+            $interview->meta = $meta;
+        }
+
         $interview->save();
-        return response()->json(['ok' => true, 'is_active' => $interview->is_active]);
+
+        if (! $interview->is_active && $wasFeatured) {
+            // resequence remaining featured items
+            $this->resequenceFeatured();
+        }
+
+        return response()->json(['ok' => true, 'is_active' => $interview->is_active, 'featured_removed' => ($wasFeatured && ! $interview->is_active)]);
     }
 
     /**
@@ -309,9 +356,13 @@ class InterviewController extends Controller
         }
 
         // Enabling: check current count to enforce max 6
+        // Only allow enabling featured when the interview is active
+        if (empty($interview->is_active)) {
+            return response()->json(['ok' => false, 'message' => 'Interview must be active to be featured'], 422);
+        }
         $currentFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
-        if ($currentFeatured >= 6) {
-            return response()->json(['ok' => false, 'message' => 'Maximum of 6 featured interviews allowed'], 422);
+        if ($currentFeatured >= $this->maxFeatured) {
+            return response()->json(['ok' => false, 'message' => 'Maximum of ' . $this->maxFeatured . ' featured interviews allowed'], 422);
         }
 
         // Enable featured and set its featured_order to the next number

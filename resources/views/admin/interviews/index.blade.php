@@ -39,11 +39,25 @@
         <div class="card h-100 shadow-sm overflow-hidden">
           <div class="row g-0 flex-column flex-md-row">
             <div class="col-md-5">
-              @if(!empty($interview->thumbnail))
-                <img src="{{ media_url($interview->thumbnail) }}" class="w-100 h-100 d-block" style="object-fit:cover;min-height:160px;" alt="{{ $interview->title }}">
-              @else
-                <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="min-height:160px">No Image</div>
-              @endif
+              <div class="position-relative">
+                @if(!empty($interview->thumbnail))
+                  <img src="{{ media_url($interview->thumbnail) }}" class="w-100 h-100 d-block" style="object-fit:cover;min-height:160px;" alt="{{ $interview->title }}">
+                @else
+                  <div class="bg-secondary text-white d-flex align-items-center justify-content-center" style="min-height:160px">No Image</div>
+                @endif
+
+                {{-- Active status overlay (top-left) --}}
+                @if($interview->is_active)
+                  <span class="position-absolute top-0 start-0 m-2 badge badge-status bg-success">Active</span>
+                @else
+                  <span class="position-absolute top-0 start-0 m-2 badge badge-status bg-secondary">Inactive</span>
+                @endif
+
+                {{-- Featured status overlay (top-right) --}}
+                @if($interview->isFeatured())
+                  <span class="position-absolute top-0 end-0 m-2 badge bg-warning text-dark badge-status">Featured @if($interview->featuredOrder()) #{{ $interview->featuredOrder() }} @endif</span>
+                @endif
+              </div>
             </div>
             <div class="col-md-7">
               <div class="card-body d-flex flex-column h-100">
@@ -53,22 +67,26 @@
 
                 <div class="mt-auto d-flex justify-content-between align-items-center">
                   <div>
-                    @if($interview->is_active)
-                      <span class="badge bg-success me-1">Active</span>
-                    @else
-                      <span class="badge bg-secondary me-1">Inactive</span>
-                    @endif
-
-                    @if($interview->isFeatured())
-                      <span class="badge bg-warning text-dark">Featured @if($interview->featuredOrder()) #{{ $interview->featuredOrder() }} @endif</span>
-                    @endif
+                    {{-- Status overlays are shown on the image --}}
                   </div>
 
                   <div class="d-flex gap-2 align-items-center">
-                    <a href="/admins/interviews/{{ $interview->id }}/edit" class="btn btn-sm btn-outline-primary py-1 px-2">Edit</a>
-                    <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" onclick="deleteInterview({{ $interview->id }}, this)">Delete</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary py-1 px-2" onclick="toggleActive({{ $interview->id }}, this)">Active</button>
-                    <button type="button" class="btn btn-sm btn-outline-warning py-1 px-2" onclick="toggleFeature({{ $interview->id }}, this)">Feature</button>
+                    {{-- Active / Deactive button: show Deactivate (dark) when active, Activate (green) when inactive --}}
+                    @if($interview->is_active)
+                      <button type="button" class="btn btn-sm btn-dark py-1 px-2" onclick="toggleActive({{ $interview->id }}, this)">Deactivate</button>
+                    @else
+                      <button type="button" class="btn btn-sm btn-success py-1 px-2" onclick="toggleActive({{ $interview->id }}, this)">Activate</button>
+                    @endif
+
+                    {{-- Featured / Unfeature button: show Unfeature (dark) when featured, Feature (yellow) when not --}}
+                    @if($interview->isFeatured())
+                      <button type="button" class="btn btn-sm btn-dark py-1 px-2" onclick="toggleFeature({{ $interview->id }}, this)">Unfeature</button>
+                    @else
+                      <button type="button" class="btn btn-sm btn-warning py-1 px-2" onclick="toggleFeature({{ $interview->id }}, this)">Feature</button>
+                    @endif
+
+                    <a href="/admins/interviews/{{ $interview->id }}/edit" class="btn btn-sm btn-gradient-edit py-1 px-2">Edit</a>
+                    <button type="button" class="btn btn-sm btn-gradient-delete py-1 px-2" onclick="deleteInterview({{ $interview->id }}, this)">Delete</button>
                   </div>
                 </div>
               </div>
@@ -87,6 +105,31 @@
   </main>
 
 @push('dashboard')
+<style>
+  /* status badge common styling */
+  .badge-status{
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+    font-weight: 600;
+  }
+  /* (feature uses Bootstrap's bg-warning / btn-warning) */
+  /* gradient styles for edit and delete buttons */
+  .btn-gradient-edit{
+    background: linear-gradient(90deg, #17a2b8 0%, #0dcaf0 100%);
+    border: none;
+    color: #fff;
+  }
+  .btn-gradient-edit:hover{
+    filter: brightness(0.95);
+  }
+  .btn-gradient-delete{
+    background: linear-gradient(90deg, #ff416c 0%, #ff4b2b 100%);
+    border: none;
+    color: #fff;
+  }
+  .btn-gradient-delete:hover{
+    filter: brightness(0.95);
+  }
+</style>
 <script>
   // Small helper for fetch with CSRF header
   async function csrfFetch(url, options = {}){
@@ -129,8 +172,6 @@
 </script>
 @endpush
 
-    </div>
-  </main>
 
 @endsection
 
