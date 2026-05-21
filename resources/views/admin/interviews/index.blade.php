@@ -111,7 +111,6 @@
     box-shadow: 0 1px 4px rgba(0,0,0,0.15);
     font-weight: 600;
   }
-  /* (feature uses Bootstrap's bg-warning / btn-warning) */
   /* gradient styles for edit and delete buttons */
   .btn-gradient-edit{
     background: linear-gradient(90deg, #17a2b8 0%, #0dcaf0 100%);
