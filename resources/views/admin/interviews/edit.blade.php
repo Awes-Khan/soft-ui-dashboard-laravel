@@ -140,7 +140,7 @@
                   <button class="btn btn-sm btn-secondary py-1 px-3" type="button" onclick="window.location='{{ url('admins/interviews') }}'">Cancel</button>
                   <button class="btn btn-sm btn-primary py-1 px-3" type="submit">Save Changes</button>
                 </div>
-
+                  
               </form>
             </div>
           </div>

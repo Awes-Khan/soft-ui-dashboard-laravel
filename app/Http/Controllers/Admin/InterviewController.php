@@ -219,14 +219,14 @@ class InterviewController extends Controller
         ]);
 
         // handle thumbnail upload (replace existing)
-//        if ($request->hasFile('thumbnail')) {
-//            // delete old if present
-//            if (!empty($interview->thumbnail) && Storage::disk('s3')->exists($interview->thumbnail)) {
-//                Storage::disk('s3')->delete($interview->thumbnail);
-//            }
-//            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
-//            $data['thumbnail'] = $path;
-//        }
+        if ($request->hasFile('thumbnail')) {
+            // delete old if present
+            if (!empty($interview->thumbnail) && Storage::disk('s3')->exists($interview->thumbnail)) {
+                Storage::disk('s3')->delete($interview->thumbnail);
+            }
+            $path = Storage::disk('s3')->putFile('interviews', $request->file('thumbnail'));
+            $data['thumbnail'] = $path;
+        }
 
         // handle video url (replace existing)
         if ($request->filled('video_url')) {
@@ -235,13 +235,13 @@ class InterviewController extends Controller
 
         // handle vertical thumbnail upload (store inside meta); delete old if replaced
         $meta = is_array($interview->meta) ? $interview->meta : [];
-//        if ($request->hasFile('vertical_thumbnail')) {
-//            if (!empty($meta['vertical_thumbnail']) && Storage::disk('s3')->exists($meta['vertical_thumbnail'])) {
-//                Storage::disk('s3')->delete($meta['vertical_thumbnail']);
-//            }
-//            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
-//            $meta['vertical_thumbnail'] = $vpath;
-//        }
+        if ($request->hasFile('vertical_thumbnail')) {
+            if (!empty($meta['vertical_thumbnail']) && Storage::disk('s3')->exists($meta['vertical_thumbnail'])) {
+                Storage::disk('s3')->delete($meta['vertical_thumbnail']);
+            }
+            $vpath = Storage::disk('s3')->putFile('interviews', $request->file('vertical_thumbnail'));
+            $meta['vertical_thumbnail'] = $vpath;
+        }
         $incomingMeta = $data['meta'] ?? [];
         $meta = array_merge($meta, is_array($incomingMeta) ? $incomingMeta : []);
         $data['meta'] = $meta;
