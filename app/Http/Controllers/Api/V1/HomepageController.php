@@ -40,6 +40,8 @@ class HomepageController extends Controller
                     'content' => $landing->content,
                     'image' => $urlFor($landing->background_image),
                     'video' => $urlFor($landing->background_video ?? ($meta['video_url'] ?? null)),
+                    'image_mobile' => $urlFor($meta['background_image_mobile'] ?? null),
+                    'video_mobile' => $urlFor($meta['background_video_mobile'] ?? null),
                     'search_placeholder' => $meta['search_placeholder'] ?? null,
                 ];
             }
