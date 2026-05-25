@@ -90,6 +90,39 @@
 
               </div>
 
+              <div class="row mt-3">
+                <div class="col-12">
+                  <div class="form-group">
+                    <label class="form-control-label d-block">Background Media (Mobile)</label>
+                    <div class=" row mb-3">
+                        <div class="col-md-6">
+                            <img id="partnership-image-mobile-preview" src="{{ !empty($meta['background_image_mobile'] ?? null) ? media_url($meta['background_image_mobile']) : '' }}" alt="Partnership mobile image" class="img-fluid border-radius-lg shadow-sm mb-2 {{ !empty($meta['background_image_mobile'] ?? null) ? '' : 'd-none' }}" style="max-height:180px;" />
+                        </div>
+                        <div class="col-md-6">
+                          <video id="partnership-video-mobile-preview" class="w-100 border-radius-lg shadow-sm mb-2 {{ !empty($meta['background_video_mobile'] ?? null) ? '' : 'd-none' }}" style="max-height:180px;" controls>
+                            @if(!empty($meta['background_video_mobile']))
+                              <source src="{{ media_url($meta['background_video_mobile']) }}" />
+                            @endif
+                          </video>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                      <div class="col-md-6">
+                        <label class="form-control-label d-block">Mobile Image</label>
+                        <input id="background_image_mobile" name="background_image_mobile" type="file" class="form-control js-editable" accept="image/*" {{ $startInEdit ? '' : 'disabled' }} />
+                        @error('background_image_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-control-label d-block">Mobile Video</label>
+                        <input id="background_video_mobile" name="background_video_mobile" type="file" class="form-control js-editable" accept="video/mp4,video/webm,video/ogg" {{ $startInEdit ? '' : 'disabled' }} />
+                        @error('background_video_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                      </div>
+                    </div>
+                    <p class="text-xs text-secondary mt-1 mb-0">Mobile image or MP4/WebM/Ogg video up to 50MB.</p>
+                  </div>
+                </div>
+              </div>
+
               <div class="d-flex justify-content-end gap-2 mt-3 {{ $startInEdit ? '' : 'd-none' }}" id="partnership-actions">
                 <button type="submit" class="btn bg-gradient-success mb-0">Save</button>
                 <button type="button" id="partnership-cancel-btn" class="btn btn-outline-secondary mb-0">Cancel</button>
@@ -112,22 +145,28 @@
         actionsSelector: '#partnership-actions',
         startInEdit: {{ $startInEdit ? 'true' : 'false' }}
       });
-      editor.init();
+        editor.init();
 
-        // bind previews for the three partnership media inputs
+        // bind previews for the partnership media inputs
         var imageInput = document.getElementById('image');
         var videoInput = document.getElementById('video');
         var endImageInput = document.getElementById('end_image');
+        var backgroundImageMobileInput = document.getElementById('background_image_mobile');
+        var backgroundVideoMobileInput = document.getElementById('background_video_mobile');
 
         var imagePreview = document.getElementById('partnership-image-preview');
         var videoPreview = document.getElementById('partnership-video-preview');
         var endImagePreview = document.getElementById('partnership-end-image-preview');
+        var mobileImagePreview = document.getElementById('partnership-image-mobile-preview');
+        var mobileVideoPreview = document.getElementById('partnership-video-mobile-preview');
 
         // keep original preview sources so Cancel can restore them
         var originalPreviews = {
           image: imagePreview ? imagePreview.getAttribute('src') || '' : '',
           video: (videoPreview && videoPreview.querySelector('source')) ? (videoPreview.querySelector('source').getAttribute('src') || '') : '',
-          endImage: endImagePreview ? endImagePreview.getAttribute('src') || '' : ''
+          endImage: endImagePreview ? endImagePreview.getAttribute('src') || '' : '',
+          mobileImage: mobileImagePreview ? mobileImagePreview.getAttribute('src') || '' : '',
+          mobileVideo: (mobileVideoPreview && mobileVideoPreview.querySelector('source')) ? (mobileVideoPreview.querySelector('source').getAttribute('src') || '') : ''
         };
 
         function resetPreview(preview, src) {
@@ -163,14 +202,31 @@
             sourceEl.setAttribute('src', URL.createObjectURL(f)); videoPreview.load(); videoPreview.classList.remove('d-none');
           });
         }
+        if (backgroundImageMobileInput && mobileImagePreview) {
+          backgroundImageMobileInput.addEventListener('change', function () {
+            var f = backgroundImageMobileInput.files && backgroundImageMobileInput.files[0]; if (!f) return;
+            mobileImagePreview.src = URL.createObjectURL(f); mobileImagePreview.classList.remove('d-none');
+            if (mobileVideoPreview) mobileVideoPreview.classList.add('d-none');
+          });
+        }
+        if (backgroundVideoMobileInput && mobileVideoPreview) {
+          backgroundVideoMobileInput.addEventListener('change', function () {
+            var f = backgroundVideoMobileInput.files && backgroundVideoMobileInput.files[0]; if (!f) return;
+            var s = mobileVideoPreview.querySelector('source'); if (!s) { s = document.createElement('source'); mobileVideoPreview.appendChild(s); }
+            s.setAttribute('src', URL.createObjectURL(f)); mobileVideoPreview.load(); mobileVideoPreview.classList.remove('d-none');
+            if (mobileImagePreview) mobileImagePreview.classList.add('d-none');
+          });
+        }
 
         // also restore previews when Cancel is clicked (editor.restore handles inputs/DOM)
         var cancelBtn = document.getElementById('partnership-cancel-btn');
         if (cancelBtn) {
           cancelBtn.addEventListener('click', function () {
-            resetPreview(imagePreview, originalPreviews.image);
-            resetPreview(videoPreview, originalPreviews.video);
-            resetPreview(endImagePreview, originalPreviews.endImage);
+              resetPreview(imagePreview, originalPreviews.image);
+              resetPreview(videoPreview, originalPreviews.video);
+              resetPreview(endImagePreview, originalPreviews.endImage);
+              resetPreview(mobileImagePreview, originalPreviews.mobileImage);
+              resetPreview(mobileVideoPreview, originalPreviews.mobileVideo);
           });
         }
       });

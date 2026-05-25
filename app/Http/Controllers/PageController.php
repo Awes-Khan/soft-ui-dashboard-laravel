@@ -143,6 +143,15 @@ class PageController extends Controller
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
             if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['video_url'] = $p; } }
             if ($request->hasFile('end_image')) { $p = $storeFile($request->file('end_image'), 'sections'); if ($p) $meta['end_image'] = $p; }
+            // mobile media picker (image or video) stored in meta for partnership
+            if ($request->hasFile('media_mobile')) {
+                $file = $request->file('media_mobile');
+                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
+                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; $meta['background_image_mobile'] = null; } }
+                else { $p = $storeFile($file, 'sections'); if ($p) { $meta['background_image_mobile'] = $p; $meta['background_video_mobile'] = null; } }
+            }
+            if ($request->hasFile('background_video_mobile')) { $p = $storeFile($request->file('background_video_mobile'), 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; } }
+            if ($request->hasFile('background_image_mobile')) { $p = $storeFile($request->file('background_image_mobile'), 'sections'); if ($p) { $meta['background_image_mobile'] = $p; } }
 
         // ABOUT: small page with an optional background image
         } elseif ($name === 'about') {
@@ -234,6 +243,7 @@ class PageController extends Controller
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg,video/x-matroska', 'max:51200'],
             'background_video_mobile' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg,video/x-matroska', 'max:51200'],
+            'background_image_mobile' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'end_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'media' => ['nullable', 'file', 'max:51200', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg,video/x-matroska'],
             'media_mobile' => ['nullable', 'file', 'max:51200', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg,video/x-matroska'],

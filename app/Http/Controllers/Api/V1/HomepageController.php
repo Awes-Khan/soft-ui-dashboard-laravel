@@ -56,6 +56,8 @@ class HomepageController extends Controller
                     'content' => $part->content,
                     'image' => $urlFor($part->background_image),
                     'video' => $urlFor($part->background_video ?? ($meta['video_url'] ?? null)),
+                    'video_mobile' => $urlFor($meta['background_video_mobile'] ?? null),
+                    'image_mobile' => $urlFor($meta['background_image_mobile'] ?? null),
                     'end_image' => $urlFor($meta['end_image'] ?? null),
                 ];
             }
