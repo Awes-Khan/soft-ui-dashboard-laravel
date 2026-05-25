@@ -96,9 +96,36 @@
                           @error('image')
                             <div class="invalid-feedback">{{ $message }}</div>
                           @enderror
-                          <p class="text-xs text-secondary mt-1 mb-0">Recommended size: suitable for your layout. Image stored under sections/</p>
+                          <p class="text-xs text-secondary mt-1 mb-0">Recommended size: suitable for your layout.</p>
                         </div>
                       </div>
+
+                          <hr />
+
+                          <label for="background_image_mobile" class="form-control-label mt-2">Mobile background image</label>
+                          <div class="d-flex align-items-start gap-3">
+                            <div class="flex-shrink-0">
+                              <img
+                                id="about-image-mobile-preview"
+                                src="{{ !empty($meta['background_image_mobile'] ?? null) ? media_url($meta['background_image_mobile']) : '' }}"
+                                alt="Mobile background image"
+                                class="img-fluid border-radius-lg shadow-sm mb-2 {{ !empty($meta['background_image_mobile'] ?? null) ? '' : 'd-none' }}"
+                                style="max-height: 120px;"
+                              />
+                            </div>
+                            <div class="flex-grow-1">
+                              <input
+                                id="background_image_mobile"
+                                name="background_image_mobile"
+                                type="file"
+                                class="form-control @error('background_image_mobile') is-invalid @enderror js-editable"
+                                accept="image/*"
+                                {{ $startInEdit ? '' : 'disabled' }}
+                              />
+                              @error('background_image_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                              <p class="text-xs text-secondary mt-1 mb-0">Recommended mobile image.</p>
+                            </div>
+                          </div>
                     </div>
                 </div>
               </div>
@@ -129,11 +156,14 @@
 
         var imageInput = document.getElementById('image');
         var imagePreview = document.getElementById('about-image-preview');
+        var mobileImageInput = document.getElementById('background_image_mobile');
+        var mobileImagePreview = document.getElementById('about-image-mobile-preview');
 
         // snapshot original values for cancel
         var original = {};
         editable.forEach(function (el) { original[el.name] = (el.type === 'file') ? null : el.value; });
         var originalImageSrc = imagePreview ? imagePreview.getAttribute('src') || '' : '';
+        var originalMobileImageSrc = mobileImagePreview ? mobileImagePreview.getAttribute('src') || '' : '';
 
         // enable/disable inputs and show/hide action buttons
         function setEditMode(enabled) {
@@ -153,6 +183,7 @@
         function resetForm() {
           editable.forEach(function (el) { if (el.type === 'file') { el.value = ''; return; } if (typeof original[el.name] !== 'undefined') el.value = original[el.name]; });
           resetPreview(imagePreview, originalImageSrc);
+          resetPreview(mobileImagePreview, originalMobileImageSrc);
         }
 
         if (editBtn) editBtn.addEventListener('click', function () { setEditMode(true); });
@@ -161,6 +192,11 @@
         // live preview for image input
         if (imageInput && imagePreview) {
           imageInput.addEventListener('change', function () { var file = imageInput.files && imageInput.files[0]; if (!file) return; imagePreview.src = URL.createObjectURL(file); imagePreview.classList.remove('d-none'); });
+        }
+
+        // live preview for mobile image input
+        if (mobileImageInput && mobileImagePreview) {
+          mobileImageInput.addEventListener('change', function () { var file = mobileImageInput.files && mobileImageInput.files[0]; if (!file) return; mobileImagePreview.src = URL.createObjectURL(file); mobileImagePreview.classList.remove('d-none'); });
         }
 
         // set initial mode based on validation errors

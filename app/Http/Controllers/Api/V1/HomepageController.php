@@ -71,6 +71,7 @@ class HomepageController extends Controller
                     'title' => $aboutSec->title,
                     'content' => $aboutSec->content,
                     'image' => $urlFor($aboutSec->background_image),
+                    'image_mobile' => $urlFor($meta['background_image_mobile'] ?? null),
                 ];
             }
 

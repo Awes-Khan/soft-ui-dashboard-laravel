@@ -214,6 +214,29 @@ class PageController extends Controller
             }
         }
 
+        // --- Mobile-specific uploads (separate from main section media handling) ---
+        // Accepts: media_mobile (image|video), background_image_mobile, background_video_mobile
+        // Only set keys if not already set by section-specific handlers to avoid overwriting.
+        if ($request->hasFile('media_mobile')) {
+            $file = $request->file('media_mobile');
+            $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
+            if ($isVideo) {
+                $p = $storeFile($file, 'sections/videos');
+                if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; $meta['background_image_mobile'] = null; }
+            } else {
+                $p = $storeFile($file, 'sections');
+                if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; $meta['background_video_mobile'] = null; }
+            }
+        }
+        if ($request->hasFile('background_video_mobile')) {
+            $p = $storeFile($request->file('background_video_mobile'), 'sections/videos');
+            if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; }
+        }
+        if ($request->hasFile('background_image_mobile')) {
+            $p = $storeFile($request->file('background_image_mobile'), 'sections');
+            if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; }
+        }
+
         // write meta and save the section
         $section->meta = empty($meta) ? null : $meta;
         $section->save();
