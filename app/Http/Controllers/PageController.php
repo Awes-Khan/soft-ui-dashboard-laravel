@@ -161,6 +161,8 @@ class PageController extends Controller
         } elseif ($name === 'insights') {
             // store insights page background video as section background_video
             if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
+            // mobile background video for insights stored in meta
+            if ($request->hasFile('background_video_mobile')) { $p = $storeFile($request->file('background_video_mobile'), 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; } }
 
         // INTERVIEWS: normalize featured_interviews array and cap to 6
         } elseif ($name === 'interviews') {

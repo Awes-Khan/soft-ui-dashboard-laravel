@@ -93,6 +93,7 @@ class HomepageController extends Controller
                     'title' => $ins->title,
                     'content' => $ins->content,
                     'background_video' => $ins->background_video ? $urlFor($ins->background_video) : null,
+                    'background_video_mobile' => $urlFor($meta['background_video_mobile'] ?? null),
                     'cards_title' => $meta['cards_title'] ?? null,
                     'cards' => $cards,
                     'cta' => $meta['cta'] ?? null,

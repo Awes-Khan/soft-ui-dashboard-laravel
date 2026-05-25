@@ -77,6 +77,22 @@
 					@if(!empty($section->background_video))
 					<div class="mt-2"><a href="{{ media_url($section->background_video) }}" target="_blank">Current Background video</a></div>
 					@endif
+
+					<hr />
+
+					<label for="background_video_mobile" class="form-control-label mt-2">Mobile background video</label>
+					<input
+					  id="background_video_mobile"
+					  name="background_video_mobile"
+					  type="file"
+					  accept="video/*"
+					  class="form-control js-editable @error('background_video_mobile') is-invalid @enderror"
+					  {{ $startInEdit ? '' : 'disabled' }}
+					/>
+					@error('background_video_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					@if(!empty($meta['background_video_mobile'] ?? null))
+					<div class="mt-2"><a href="{{ media_url($meta['background_video_mobile']) }}" target="_blank">Current Mobile Background video</a></div>
+					@endif
 				  </div>
 
 				  <div class="mt-3">
