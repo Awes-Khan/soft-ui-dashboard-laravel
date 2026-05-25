@@ -74,6 +74,8 @@ class PlaybookController extends Controller
             'content' => $playbook_main_section->content ?? null,
             'background_image' => !empty($playbook_main_section->background_image) ? $urlFor($playbook_main_section->background_image) : null,
             'background_video' => !empty($playbook_main_section->background_video) ? $urlFor($playbook_main_section->background_video) : null,
+            'background_image_mobile' => !empty($playbook_main_section->meta['background_image_mobile']) ? $urlFor($playbook_main_section->meta['background_image_mobile']) : null,
+            'background_video_mobile' => !empty($playbook_main_section->meta['background_video_mobile']) ? $urlFor($playbook_main_section->meta['background_video_mobile']) : null,
             'sections' => $payload,
         ];
 

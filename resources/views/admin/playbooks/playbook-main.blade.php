@@ -75,58 +75,83 @@
                 </div>
 
                 <div class="col-12">
-                  <div class="form-group">
-                    <label class="form-control-label d-block">Background Image</label>
-                    <div class="mb-3">
-                      <img
-                        id="hero-image-preview"
-                        src="{{ !empty($section->background_image) ? media_url($section->background_image) : '' }}"
-                        alt="Background image"
-                        class="img-fluid border-radius-lg shadow-sm {{ (!empty($section->background_image) ? '' : 'd-none') }}"
-                        style="max-height: 220px;"
-                      />
-                    </div>
-                    <input
-                      id="image"
-                      name="image"
-                      type="file"
-                      class="form-control @error('image') is-invalid @enderror js-editable"
-                      accept="image/*"
-                      {{ $startInEdit ? '' : 'disabled' }}
-                    />
-                    @error('image')
-                      <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                    <p class="text-xs text-secondary mt-1 mb-0">Image up to 50MB.</p>
+                  <div class="form-group row">
+                      <div class="col-6">
+                        <label class="form-control-label d-block">Background Image</label>
+                        <div class="mb-3">
+                          <img
+                            id="hero-image-preview"
+                            src="{{ !empty($section->background_image) ? media_url($section->background_image) : '' }}"
+                            alt="Background image"
+                            class="img-fluid border-radius-lg shadow-sm {{ (!empty($section->background_image) ? '' : 'd-none') }}"
+                            style="max-height: 220px;"
+                          />
+                        </div>
+                      </div>
+                      <div class="col-6">
+                          <label class="form-control-label d-block">Background Video</label>
+                          <div class="mb-3">
+                              <video id="hero-video-preview" class="w-100 border-radius-lg shadow-sm {{ (!empty($section->background_video) ? '' : 'd-none') }}" style="max-height: 220px;" controls>
+                                  @if (!empty($section->background_video))
+                                      <source src="{{ media_url($section->background_video) }}" />
+                                  @endif
+                              </video>
+                          </div>
+                      </div>
                   </div>
                 </div>
                 <div class="col-12">
-                  <div class="form-group">
-                    <label class="form-control-label d-block">Background Video</label>
-                    <div class="mb-3">
-                      <video
-                        id="hero-video-preview"
-                        class="w-100 border-radius-lg shadow-sm {{ (!empty($section->background_video) ? '' : 'd-none') }}"
-                        style="max-height: 220px;"
-                        controls
-                      >
-                        @if (!empty($section->background_video))
-                          <source src="{{ media_url($section->background_video) }}" />
-                        @endif
-                      </video>
+                  <div class="form-group row">
+                      <div class="col-6">
+                          <input
+                            id="image"
+                            name="image"
+                            type="file"
+                            class="form-control {{ $errors->has('image') ? 'is-invalid' : '' }} js-editable"
+                            accept="image/*"
+                            {{ $startInEdit ? '' : 'disabled' }}
+                          />
+                          @error('image')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                          @enderror
+                          <p class="text-xs text-secondary mt-1 mb-0">Image up to 50MB.</p>
+                      </div>
+                      <div class="col-6">
+                          <input id="video" name="video" type="file" class="form-control {{ $errors->has('video') ? 'is-invalid' : '' }} js-editable" accept="video/*" {{ $startInEdit ? '' : 'disabled' }} />
+                          @error('video') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                          <p class="text-xs text-secondary mt-1 mb-0">MP4/WebM/Ogg video up to 50MB.</p>
+                      </div>
+
                     </div>
-                    <input
-                      id="video"
-                      name="video"
-                      type="file"
-                      class="form-control @error('video') is-invalid @enderror js-editable"
-                      accept="video/*"
-                      {{ $startInEdit ? '' : 'disabled' }}
-                    />
-                    @error('video')
-                      <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                    <p class="text-xs text-secondary mt-1 mb-0">MP4/WebM/Ogg video up to 50MB.</p>
+                  </div>
+                <div class="col-12 mt-3">
+                  <div class="p-3">
+                    <h6 class="mb-2">Background Media (Mobile)</h6>
+                    <div class="row mb-3">
+                      <div class="col-md-6">
+                        <img id="playbook-image-mobile-preview" src="{{ !empty($meta['background_image_mobile'] ?? null) ? media_url($meta['background_image_mobile']) : '' }}" alt="Mobile background image" class="img-fluid border-radius-lg shadow-sm mb-2 {{ (!empty($meta['background_image_mobile'] ?? null) ? '' : 'd-none') }}" style="max-height:180px;" />
+                      </div>
+                      <div class="col-md-6">
+                        <video id="playbook-video-mobile-preview" class="w-100 border-radius-lg shadow-sm mb-2 {{ (!empty($meta['background_video_mobile'] ?? null) ? '' : 'd-none') }}" style="max-height:180px;" controls>
+                          @if(!empty($meta['background_video_mobile']))
+                            <source src="{{ media_url($meta['background_video_mobile']) }}" />
+                          @endif
+                        </video>
+                      </div>
+                    </div>
+
+                    <div class="row g-2">
+                      <div class="col-md-6">
+                        <label class="form-control-label d-block">Mobile Image</label>
+                        <input id="background_image_mobile" name="background_image_mobile" type="file" class="form-control js-editable {{ $errors->has('background_image_mobile') ? 'is-invalid' : '' }}" accept="image/*" {{ $startInEdit ? '' : 'disabled' }} />
+                        @error('background_image_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-control-label d-block">Mobile Video</label>
+                        <input id="background_video_mobile" name="background_video_mobile" type="file" class="form-control js-editable {{ $errors->has('background_video_mobile') ? 'is-invalid' : '' }}" accept="video/mp4,video/webm,video/ogg" {{ $startInEdit ? '' : 'disabled' }} />
+                        @error('background_video_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -162,12 +187,18 @@
       var mediaKindInput = document.getElementById('media_kind');
       var mediaKindImageBtn = document.getElementById('media-kind-image');
       var mediaKindVideoBtn = document.getElementById('media-kind-video');
+      var mobileImagePreview = document.getElementById('playbook-image-mobile-preview');
+      var mobileVideoPreview = document.getElementById('playbook-video-mobile-preview');
+      var backgroundImageMobileInput = document.getElementById('background_image_mobile');
+      var backgroundVideoMobileInput = document.getElementById('background_video_mobile');
 
       // snapshot current values so Cancel can put them back
       var original = {};
       editable.forEach(function (el) { original[el.name] = (el.type === 'file') ? null : el.value; });
       var originalPreviewSrc = imagePreview ? imagePreview.getAttribute('src') || '' : '';
       var originalVideoSrc = (videoPreview && videoPreview.querySelector('source')) ? (videoPreview.querySelector('source').getAttribute('src') || '') : '';
+      var originalMobileImageSrc = mobileImagePreview ? (mobileImagePreview.getAttribute('src') || '') : '';
+      var originalMobileVideoSrc = (mobileVideoPreview && mobileVideoPreview.querySelector('source')) ? (mobileVideoPreview.querySelector('source').getAttribute('src') || '') : '';
 
       // toggle media kind buttons style and hidden inputs
       function setMediaKind(kind) {
@@ -215,6 +246,11 @@
             else { imagePreview.src = ''; imagePreview.classList.add('d-none'); }
           }
         }
+        // restore mobile previews
+        if (mobileImagePreview || mobileVideoPreview) {
+          if (originalMobileVideoSrc && mobileVideoPreview) { var s = mobileVideoPreview.querySelector('source'); if (!s) { s = document.createElement('source'); mobileVideoPreview.appendChild(s); } s.setAttribute('src', originalMobileVideoSrc); mobileVideoPreview.load(); mobileVideoPreview.classList.remove('d-none'); } else if (mobileVideoPreview) { mobileVideoPreview.classList.add('d-none'); }
+          if (originalMobileImageSrc && mobileImagePreview) { mobileImagePreview.src = originalMobileImageSrc; mobileImagePreview.classList.remove('d-none'); } else if (mobileImagePreview) { mobileImagePreview.classList.add('d-none'); }
+        }
       }
 
       // wire up UI buttons
@@ -238,6 +274,13 @@
             videoPreview.classList.add('d-none'); imagePreview.src = url; imagePreview.classList.remove('d-none');
           }
         });
+      }
+
+      if (backgroundImageMobileInput && mobileImagePreview) {
+        backgroundImageMobileInput.addEventListener('change', function () { var f = backgroundImageMobileInput.files && backgroundImageMobileInput.files[0]; if (!f) return; mobileImagePreview.src = URL.createObjectURL(f); mobileImagePreview.classList.remove('d-none'); if (mobileVideoPreview) mobileVideoPreview.classList.add('d-none'); });
+      }
+      if (backgroundVideoMobileInput && mobileVideoPreview) {
+        backgroundVideoMobileInput.addEventListener('change', function () { var f = backgroundVideoMobileInput.files && backgroundVideoMobileInput.files[0]; if (!f) return; var s = mobileVideoPreview.querySelector('source'); if (!s) { s = document.createElement('source'); mobileVideoPreview.appendChild(s); } s.setAttribute('src', URL.createObjectURL(f)); mobileVideoPreview.load(); mobileVideoPreview.classList.remove('d-none'); if (mobileImagePreview) mobileImagePreview.classList.add('d-none'); });
       }
 
       if (mediaKindInput) { original[mediaKindInput.name] = mediaKindInput.value; setMediaKind(mediaKindInput.value); }
