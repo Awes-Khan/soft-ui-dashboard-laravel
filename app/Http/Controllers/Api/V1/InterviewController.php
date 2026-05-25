@@ -35,6 +35,9 @@ class InterviewController extends Controller
             'title' => $section->title ?? 'Interviews',
             'content' => $section->content ?? "Explore in-depth interviews with CMOs from the world's top brands to learn how they unlock the power of AI to drive growth for their companies.",
             'background_image' => !empty($section->background_image) ? $urlFor($section->background_image) : null,
+            'background_video' => !empty($section->background_video) ? $urlFor($section->background_video) : null,
+            'background_image_mobile' => !empty($section->meta['background_image_mobile']) ? $urlFor($section->meta['background_image_mobile']) : null,
+            'background_video_mobile' => !empty($section->meta['background_video_mobile']) ? $urlFor($section->meta['background_video_mobile']) : null,
             'interviewData' => $interviews->map(fn(Interview $i) => $this->transformInterview($i))->values()->toArray(),
         ], 200);
     }

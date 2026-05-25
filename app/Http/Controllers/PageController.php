@@ -112,65 +112,73 @@ class PageController extends Controller
                 return null;
             }
         };
+        // --- Common web uploads (centralized) ---
+        // Handle generic image/video/media uploads for any section
+        if ($request->hasFile('image')) {
+            $p = $storeFile($request->file('image'), 'sections');
+            if ($p && empty($section->background_image)) { $section->background_image = $p; }
+        }
+        if ($request->hasFile('video')) {
+            $p = $storeFile($request->file('video'), 'sections/videos');
+            if ($p && empty($section->background_video)) { $section->background_video = $p; $meta['video_url'] = $p; }
+        }
+        if ($request->hasFile('media')) {
+            $file = $request->file('media');
+            $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
+            if ($isVideo) {
+                $p = $storeFile($file, 'sections/videos');
+                if ($p && empty($section->background_video)) { $section->background_video = $p; $section->background_image = null; $meta['video_url'] = $p; }
+            } else {
+                $p = $storeFile($file, 'sections');
+                if ($p && empty($section->background_image)) { $section->background_image = $p; $section->background_video = null; }
+            }
+        }
+
+        // --- Mobile-specific uploads (separate from main section media handling) ---
+        // Accepts: media_mobile (image|video), background_image_mobile, background_video_mobile
+        // Only set keys if not already set by section-specific handlers to avoid overwriting.
+        if ($request->hasFile('background_video_mobile')) {
+            $p = $storeFile($request->file('background_video_mobile'), 'sections/videos');
+            if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; }
+        }
+        if ($request->hasFile('background_image_mobile')) {
+            $p = $storeFile($request->file('background_image_mobile'), 'sections');
+            if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; }
+        }
+        if ($request->hasFile('media_mobile')) {
+            $file = $request->file('media_mobile');
+            $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
+            if ($isVideo) {
+                $p = $storeFile($file, 'sections/videos');
+                if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; $meta['background_image_mobile'] = null; }
+            } else {
+                $p = $storeFile($file, 'sections');
+                if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; $meta['background_video_mobile'] = null; }
+            }
+        }
+
 
         // ---------- Section-specific handling (simple if / elseif ladder) ----------
-        // Sections sequence (for readability): Landing, Partnership, About, Insights, Interviews, Resources
+        // Sections sequence (for readability): Landing, Partnership, About, Insights, Interviews, Resources, Playbook-main, Interview-main
 
         // LANDING: main landing section (same role as previous 'hero') - generic media handling
         if ($name === 'landing') {
-            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
-            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['video_url'] = $p; } }
-            // mobile media picker (image or video) stored in meta
-            if ($request->hasFile('media_mobile')) {
-                $file = $request->file('media_mobile');
-                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
-                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; $meta['background_image_mobile'] = null; } }
-                else { $p = $storeFile($file, 'sections'); if ($p) { $meta['background_image_mobile'] = $p; $meta['background_video_mobile'] = null; } }
-            }
-            if ($request->hasFile('background_video_mobile')) { $p = $storeFile($request->file('background_video_mobile'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['background_video_mobile_url'] = $p; } }
             if ($request->hasFile('end_image')) { $p = $storeFile($request->file('end_image'), 'sections'); if ($p) $meta['end_image'] = $p; }
-            // legacy media picker support background_video_mobile
-            if ($request->hasFile('media')) {
-                $file = $request->file('media');
-                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
-                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $section->background_video = $p; $section->background_image = null; } }
-                if ($isVideo) { $meta['video_url'] = $p ?? ($meta['video_url'] ?? null); }
-                else { $p = $storeFile($file, 'sections'); if ($p) { $section->background_image = $p; $section->background_video = null; } }
-            }
 
         // PARTNERSHIP: image, video and end_image specific uploads
         } elseif ($name === 'partnership') {
-            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
-            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['video_url'] = $p; } }
             if ($request->hasFile('end_image')) { $p = $storeFile($request->file('end_image'), 'sections'); if ($p) $meta['end_image'] = $p; }
-            // mobile media picker (image or video) stored in meta for partnership
-            if ($request->hasFile('media_mobile')) {
-                $file = $request->file('media_mobile');
-                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
-                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; $meta['background_image_mobile'] = null; } }
-                else { $p = $storeFile($file, 'sections'); if ($p) { $meta['background_image_mobile'] = $p; $meta['background_video_mobile'] = null; } }
-            }
-            if ($request->hasFile('background_video_mobile')) { $p = $storeFile($request->file('background_video_mobile'), 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; } }
-            if ($request->hasFile('background_image_mobile')) { $p = $storeFile($request->file('background_image_mobile'), 'sections'); if ($p) { $meta['background_image_mobile'] = $p; } }
 
         // ABOUT: small page with an optional background image
         } elseif ($name === 'about') {
-            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+            //Image handled by common code
 
         // INSIGHTS: allow optional page background video upload stored to meta.video_url
         } elseif ($name === 'insights') {
-            // store insights page background video as section background_video
-            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
-            // mobile background video for insights stored in meta
-            if ($request->hasFile('background_video_mobile')) { $p = $storeFile($request->file('background_video_mobile'), 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; } }
-
+            //video handled by common  code
         // INTERVIEWS: normalize featured_interviews array and cap to 6
         } elseif ($name === 'interviews') {
-            // store main background image for interviews section if provided
-            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
-            // store mobile-specific background image into meta
-            if ($request->hasFile('background_image_mobile')) { $p = $storeFile($request->file('background_image_mobile'), 'sections'); if ($p) { $meta['background_image_mobile'] = $p; } }
-
+            //Image handled by common code
             if (isset($meta['featured_interviews']) && is_array($meta['featured_interviews'])) {
                 $ids = array_values(array_filter(array_map('intval', $meta['featured_interviews'])));
                 $meta['featured_interviews'] = array_slice($ids, 0, 6);
@@ -178,6 +186,7 @@ class PageController extends Controller
 
         // RESOURCES: per-card background uploads (meta.cards[*][background_file])
         } elseif ($name === 'resources') {
+            //Image & video handled by common code
             $metaFiles = $request->file('meta') ?? null;
             if (is_array($metaFiles) && !empty($metaFiles['cards']) && is_array($metaFiles['cards'])) {
                 foreach ($metaFiles['cards'] as $index => $cardFiles) {
@@ -191,56 +200,11 @@ class PageController extends Controller
                     }
                 }
             }
-            // also allow a main image for resources
-            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
-            // allow resources section background video
-            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
-            // mobile-specific background video for resources stored in meta
-            if ($request->hasFile('background_video_mobile')) { $p = $storeFile($request->file('background_video_mobile'), 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; } }
             // ABOUT: small page with an optional background image
         } elseif ($name === 'playbook-main') {
-            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
-            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
-            // legacy media picker support
-            if ($request->hasFile('media')) {
-                $file = $request->file('media');
-                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
-                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $section->background_video = $p; $section->background_image = null; } }
-                else { $p = $storeFile($file, 'sections'); if ($p) { $section->background_image = $p; $section->background_video = null; } }
-            }
+            //Image & video handled by common code
         } elseif ($name === 'interview-main') {
-            // main hero for Interviews page: allow image/video or legacy media picker
-            if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
-            if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) { $section->background_video = $p; $meta['video_url'] = $p; } }
-            if ($request->hasFile('media')) {
-                $file = $request->file('media');
-                $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
-                if ($isVideo) { $p = $storeFile($file, 'sections/videos'); if ($p) { $section->background_video = $p; $section->background_image = null; } }
-                else { $p = $storeFile($file, 'sections'); if ($p) { $section->background_image = $p; $section->background_video = null; } }
-            }
-        }
-
-        // --- Mobile-specific uploads (separate from main section media handling) ---
-        // Accepts: media_mobile (image|video), background_image_mobile, background_video_mobile
-        // Only set keys if not already set by section-specific handlers to avoid overwriting.
-        if ($request->hasFile('media_mobile')) {
-            $file = $request->file('media_mobile');
-            $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
-            if ($isVideo) {
-                $p = $storeFile($file, 'sections/videos');
-                if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; $meta['background_image_mobile'] = null; }
-            } else {
-                $p = $storeFile($file, 'sections');
-                if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; $meta['background_video_mobile'] = null; }
-            }
-        }
-        if ($request->hasFile('background_video_mobile')) {
-            $p = $storeFile($request->file('background_video_mobile'), 'sections/videos');
-            if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; }
-        }
-        if ($request->hasFile('background_image_mobile')) {
-            $p = $storeFile($request->file('background_image_mobile'), 'sections');
-            if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; }
+            //Image & videos handled by common code
         }
 
         // write meta and save the section
