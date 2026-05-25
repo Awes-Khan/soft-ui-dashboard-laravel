@@ -195,6 +195,8 @@ class PageController extends Controller
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
             // allow resources section background video
             if ($request->hasFile('video')) { $p = $storeFile($request->file('video'), 'sections/videos'); if ($p) $section->background_video = $p; }
+            // mobile-specific background video for resources stored in meta
+            if ($request->hasFile('background_video_mobile')) { $p = $storeFile($request->file('background_video_mobile'), 'sections/videos'); if ($p) { $meta['background_video_mobile'] = $p; } }
             // ABOUT: small page with an optional background image
         } elseif ($name === 'playbook-main') {
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
@@ -264,6 +266,7 @@ class PageController extends Controller
             'meta.cards.*.text' => ['nullable', 'string'],
             'meta.cards.*.description' => ['nullable', 'string'],
             'meta.cards.*.background' => ['nullable', 'string'],
+            'meta.cards.*.url' => ['nullable', 'url', 'max:2048'],
             'meta.cards.*.background_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'meta.featured_interviews' => ['nullable', 'array'],
             'meta.featured_interviews.*' => ['integer'],

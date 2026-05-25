@@ -60,6 +60,15 @@
 					  @if(!empty($section->background_video))
 						<div class="mt-2"><a href="{{ media_url($section->background_video) }}" target="_blank">Current Background Video</a></div>
 					  @endif
+
+							<hr />
+
+							<label class="form-control-label mt-2">Mobile background video</label>
+							<input type="file" name="background_video_mobile" accept="video/*" class="form-control js-editable @error('background_video_mobile') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }} />
+							@error('background_video_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+							@if(!empty($meta['background_video_mobile'] ?? null))
+								<div class="mt-2"><a href="{{ media_url($meta['background_video_mobile']) }}" target="_blank">Current Mobile Background Video</a></div>
+							@endif
 					</div>
 				  </div>
 
@@ -117,17 +126,23 @@
 							  <button type="button" class="btn btn-sm btn-outline-danger remove-resource-card {{ $startInEdit ? '' : 'd-none' }}" {{ $startInEdit ? '' : 'disabled' }}>Remove</button>
 							</div>
 
-							<div class="mb-2">
-							  <label class="form-control-label">Title</label>
-							  <input type="text" name="meta[cards][{{ $i }}][title]" class="form-control js-editable @error('meta.cards.' . $i . '.title') is-invalid @enderror" value="{{ $ctitle }}" {{ $startInEdit ? '' : 'disabled' }} />
-							  @error('meta.cards.' . $i . '.title')<div class="invalid-feedback">{{ $message }}</div>@enderror
-							</div>
+								  <div class="mb-2">
+									<label class="form-control-label">Title</label>
+									<input type="text" name="meta[cards][{{ $i }}][title]" class="form-control js-editable @error('meta.cards.' . $i . '.title') is-invalid @enderror" value="{{ $ctitle }}" {{ $startInEdit ? '' : 'disabled' }} />
+									@error('meta.cards.' . $i . '.title')<div class="invalid-feedback">{{ $message }}</div>@enderror
+								  </div>
 
-							<div class="mb-2">
-							  <label class="form-control-label">Description</label>
-							  <textarea name="meta[cards][{{ $i }}][description]" rows="3" class="form-control js-editable @error('meta.cards.' . $i . '.description') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }}>{{ $cdesc }}</textarea>
-							  @error('meta.cards.' . $i . '.description')<div class="invalid-feedback">{{ $message }}</div>@enderror
-							</div>
+								  <div class="mb-2">
+									<label class="form-control-label">Description</label>
+									<textarea name="meta[cards][{{ $i }}][description]" rows="3" class="form-control js-editable @error('meta.cards.' . $i . '.description') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }}>{{ $cdesc }}</textarea>
+									@error('meta.cards.' . $i . '.description')<div class="invalid-feedback">{{ $message }}</div>@enderror
+								  </div>
+
+								  <div class="mb-2">
+									<label class="form-control-label">Card URL</label>
+									<input type="text" name="meta[cards][{{ $i }}][url]" class="form-control js-editable @error('meta.cards.' . $i . '.url') is-invalid @enderror" value="{{ old("meta.cards.$i.url", $card['url'] ?? '') }}" {{ $startInEdit ? '' : 'disabled' }} />
+									@error('meta.cards.' . $i . '.url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+								  </div>
 
 							<div class="row">
 							  <div class="col-md-8">
@@ -165,6 +180,11 @@
 						  <div class="mb-2">
 							<label class="form-control-label">Description</label>
 							<textarea name="meta[cards][0][description]" rows="3" class="form-control js-editable" {{ $startInEdit ? '' : 'disabled' }}></textarea>
+						  </div>
+
+						  <div class="mb-2">
+							<label class="form-control-label">Card URL</label>
+							<input type="text" name="meta[cards][0][url]" class="form-control js-editable" value="" {{ $startInEdit ? '' : 'disabled' }} />
 						  </div>
 
 						  <div class="row">
@@ -244,6 +264,8 @@
 		  if (file) file.setAttribute('name', 'meta[cards][' + idx + '][background_file]');
 		  var bgInput = card.querySelector('input[name^="meta[cards]"][type="text"][name$="[background]"]');
 		  if (bgInput) bgInput.setAttribute('name', 'meta[cards][' + idx + '][background]');
+		  var urlInput = card.querySelector('input[name^="meta[cards]"][type="text"][name$="[url]"]');
+		  if (urlInput) urlInput.setAttribute('name', 'meta[cards][' + idx + '][url]');
 		});
 	  }
 
@@ -303,6 +325,11 @@
 		var bfInput = document.createElement('input'); bfInput.type = 'file'; bfInput.name = 'meta[cards][' + idx + '][background_file]'; bfInput.accept = 'image/*'; bfInput.className = 'form-control js-editable resource-file-input';
 		fileDiv.appendChild(bfLabel); fileDiv.appendChild(bfInput);
 
+		var urlDiv = document.createElement('div'); urlDiv.className = 'mb-2';
+		var urlLabel = document.createElement('label'); urlLabel.className = 'form-control-label'; urlLabel.textContent = 'Card URL';
+		var urlInput = document.createElement('input'); urlInput.type = 'text'; urlInput.name = 'meta[cards][' + idx + '][url]'; urlInput.className = 'form-control js-editable'; urlInput.value = '';
+		urlDiv.appendChild(urlLabel); urlDiv.appendChild(urlInput);
+
 		var previewCol = document.createElement('div'); previewCol.className = 'mt-2';
 		var pLabel = document.createElement('label'); pLabel.className = 'form-control-label'; pLabel.textContent = 'Preview';
 		var pInner = document.createElement('div'); pInner.className = 'mt-2 resource-bg-preview'; pInner.style.minHeight = '80px';
@@ -315,6 +342,7 @@
 		card.appendChild(header);
 		card.appendChild(titleDiv);
 		card.appendChild(descDiv);
+		card.appendChild(urlDiv);
 		var row = document.createElement('div'); row.className = 'row';
 		var colFile = document.createElement('div'); colFile.className = 'col-md-8'; colFile.appendChild(fileDiv);
 		var colPreview = document.createElement('div'); colPreview.className = 'col-md-4'; colPreview.appendChild(previewCol);

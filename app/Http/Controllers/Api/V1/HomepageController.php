@@ -188,6 +188,7 @@ class HomepageController extends Controller
                             'title' => $c['title'] ?? null,
                             'description' => $c['description'] ?? null,
                             'background' => $urlFor($c['background'] ?? null),
+                            'url' => $c['url'] ?? null,
                         ];
                     }
                 }
@@ -196,6 +197,7 @@ class HomepageController extends Controller
                     'title' => $rs->title,
                     'content' => $rs->content,
                     'background_video' => $ins->background_video ? $urlFor($ins->background_video) : null,
+                    'background_video_mobile' => $urlFor($meta['background_video_mobile'] ?? null),
                     'button_text' => $meta['cta']['button_text'] ?? null,
                     'button_url' => $meta['cta']['button_url'] ?? null,
                     'image' => $urlFor($rs->background_image),
