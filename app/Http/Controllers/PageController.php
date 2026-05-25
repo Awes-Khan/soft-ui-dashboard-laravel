@@ -168,6 +168,8 @@ class PageController extends Controller
         } elseif ($name === 'interviews') {
             // store main background image for interviews section if provided
             if ($request->hasFile('image')) { $p = $storeFile($request->file('image'), 'sections'); if ($p) $section->background_image = $p; }
+            // store mobile-specific background image into meta
+            if ($request->hasFile('background_image_mobile')) { $p = $storeFile($request->file('background_image_mobile'), 'sections'); if ($p) { $meta['background_image_mobile'] = $p; } }
 
             if (isset($meta['featured_interviews']) && is_array($meta['featured_interviews'])) {
                 $ids = array_values(array_filter(array_map('intval', $meta['featured_interviews'])));

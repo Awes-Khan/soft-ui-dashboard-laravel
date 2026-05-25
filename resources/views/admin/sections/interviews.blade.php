@@ -62,12 +62,22 @@
                       </div>
 					  <div class="mb-3">
 						<label class="form-control-label">Page background image</label>
-						<input type="file" name="image" accept="image/*" class="form-control js-editable @error('image') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }} />
-						<div class="form-text text-xs text-muted">Upload a background image for the Interviews section.</div>
-						@error('image')<div class="invalid-feedback">{{ $message }}</div>@enderror
-						@if(!empty($section->background_image))
-						  <div class="mt-2"><img src="{{ media_url($section->background_image) }}" style="max-width:200px;" alt="current background" /></div>
-						@endif
+                        <input type="file" name="image" accept="image/*" class="form-control js-editable @error('image') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }} />
+                        <div class="form-text text-xs text-muted">Upload a background image for the Interviews section.</div>
+                        @error('image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        @if(!empty($section->background_image))
+                          <div class="mt-2"><img src="{{ media_url($section->background_image) }}" style="max-width:200px;" alt="current background" /></div>
+                        @endif
+
+                        <hr />
+
+                        <label class="form-control-label mt-2">Mobile background image</label>
+                        <input type="file" name="background_image_mobile" accept="image/*" class="form-control js-editable @error('background_image_mobile') is-invalid @enderror" {{ $startInEdit ? '' : 'disabled' }} />
+                        <div class="form-text text-xs text-muted">Upload a mobile-specific background image.</div>
+                        @error('background_image_mobile')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        @if(!empty($meta['background_image_mobile'] ?? null))
+                          <div class="mt-2"><img src="{{ media_url($meta['background_image_mobile']) }}" style="max-width:160px;" alt="current mobile background" /></div>
+                        @endif
 					  </div>
 				  </div>
 				</div>
