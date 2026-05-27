@@ -33,7 +33,7 @@
 {{--      </li>--}}
 
 	      @php
-            $editHomeActive = (Request::is('admins/sections/*') && (!Request::is('admins/sections/playbook-main*')));
+            $editHomeActive = (Request::is('admins/sections/*') && (!Request::is('admins/sections/playbook-main*')) && (!Request::is('admins/sections/interview-main*')));
             $homeSections = [
           'landing' => 'Landing',
           'partnership' => 'Partnership',
@@ -45,7 +45,7 @@
       @endphp
 
 	      <li class="nav-item">
-          <a class="nav-link {{ (Request::is('admins/sections/*') && (!Request::is('admins/sections/playbook-main*')) ? 'active' : '') }}" data-bs-toggle="collapse" href="#edit-home-page" role="button"
+          <a class="nav-link {{ $editHomeActive ? 'active' : '' }}" data-bs-toggle="collapse" href="#edit-home-page" role="button"
 	          aria-expanded="{{ ($editHomeActive ? 'true' : 'false') }}" aria-controls="edit-home-page">
 	          <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
             <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg"
@@ -88,7 +88,7 @@
 	        </div>
       </li>
       <li class="nav-item">
-        @php $interviewsOpen = Request::is('admins/interviews*') || Request::is('admins/sections/interviews-main*'); @endphp
+        @php $interviewsOpen = Request::is('admins/interviews*') || Request::is('admins/sections/interview-main*'); @endphp
         <a class="nav-link {{ ($interviewsOpen ? 'active' : '') }}" data-bs-toggle="collapse" href="#interviews-section" role="button"
             aria-expanded="{{ ($interviewsOpen ? 'true' : 'false') }}" aria-controls="interviews-section">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">

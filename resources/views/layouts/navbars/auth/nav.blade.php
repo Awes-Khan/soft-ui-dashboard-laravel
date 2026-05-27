@@ -4,9 +4,9 @@
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb bg-transparent mb-0 pb-0 pt-1 px-0 me-sm-6 me-5">
             <li class="breadcrumb-item text-sm"><a class="opacity-5 text-dark" href="javascript:;">Pages</a></li>
-            <li class="breadcrumb-item text-sm text-dark active text-capitalize" aria-current="page">{{ str_contains(request()->path(), 'admins/sections') ? request()->segment(3) : str_replace('-', ' ', Request::path()) }}</li>
+            <li class="breadcrumb-item text-sm text-dark active text-capitalize" aria-current="page">{{ ' ' . ucfirst(request()->segment(2)) . (request()->segment(2)=='sections' ? ' / '.ucfirst(request()->segment(3)) : '') . (in_array('create', request()->segments()) ? ' / Create' : (in_array('edit', request()->segments()) ? ' / Edit' : '')) }}</li>
             </ol>
-            <h6 class="font-weight-bolder mb-0 text-capitalize">{{ str_contains(request()->path(), 'admins/sections') ? request()->segment(3) : str_replace('-', ' ', Request::path()) }}</h6>
+            <h6 class="font-weight-bolder mb-0 text-capitalize">{{ ' ' . ucfirst(request()->segment(2)) . (request()->segment(2)=='sections' ? ' / '.ucfirst(request()->segment(3)) : '') . (in_array('create', request()->segments()) ? ' / Create' : (in_array('edit', request()->segments()) ? ' / Edit' : '')) }}</h6>
         </nav>
 	        <div class="collapse navbar-collapse mt-sm-0 mt-2 me-md-0 me-sm-4 d-flex justify-content-end" id="navbar">
 	            <div class="ms-md-3 pe-md-3 d-flex align-items-center">
