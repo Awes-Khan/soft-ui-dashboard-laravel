@@ -116,11 +116,28 @@ class PageController extends Controller
         // Handle generic image/video/media uploads for any section
         if ($request->hasFile('image')) {
             $p = $storeFile($request->file('image'), 'sections');
-            if ($p && empty($section->background_image)) { $section->background_image = $p; }
+            if ($p) {
+                // delete previous image when replacing
+                try {
+                    if (!empty($section->background_image) && Storage::disk('s3')->exists($section->background_image)) {
+                        Storage::disk('s3')->delete($section->background_image);
+                    }
+                } catch (\Exception $e) { /* ignore delete errors */ }
+                $section->background_image = $p;
+            }
         }
         if ($request->hasFile('video')) {
             $p = $storeFile($request->file('video'), 'sections/videos');
-            if ($p && empty($section->background_video)) { $section->background_video = $p; $meta['video_url'] = $p; }
+            if ($p) {
+                // delete previous video when replacing
+                try {
+                    if (!empty($section->background_video) && Storage::disk('s3')->exists($section->background_video)) {
+                        Storage::disk('s3')->delete($section->background_video);
+                    }
+                } catch (\Exception $e) { /* ignore delete errors */ }
+                $section->background_video = $p;
+                $meta['video_url'] = $p;
+            }
         }
         if ($request->hasFile('media')) {
             $file = $request->file('media');
@@ -137,23 +154,53 @@ class PageController extends Controller
         // --- Mobile-specific uploads (separate from main section media handling) ---
         // Accepts: media_mobile (image|video), background_image_mobile, background_video_mobile
         // Only set keys if not already set by section-specific handlers to avoid overwriting.
-        if ($request->hasFile('background_video_mobile')) {
+            if ($request->hasFile('background_video_mobile')) {
             $p = $storeFile($request->file('background_video_mobile'), 'sections/videos');
-            if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; }
+            if ($p) {
+                try {
+                    if (!empty($meta['background_video_mobile']) && Storage::disk('s3')->exists($meta['background_video_mobile'])) {
+                        Storage::disk('s3')->delete($meta['background_video_mobile']);
+                    }
+                } catch (\Exception $e) { /* ignore delete errors */ }
+                $meta['background_video_mobile'] = $p;
+            }
         }
         if ($request->hasFile('background_image_mobile')) {
             $p = $storeFile($request->file('background_image_mobile'), 'sections');
-            if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; }
+            if ($p) {
+                try {
+                    if (!empty($meta['background_image_mobile']) && Storage::disk('s3')->exists($meta['background_image_mobile'])) {
+                        Storage::disk('s3')->delete($meta['background_image_mobile']);
+                    }
+                } catch (\Exception $e) { /* ignore delete errors */ }
+                $meta['background_image_mobile'] = $p;
+            }
         }
         if ($request->hasFile('media_mobile')) {
             $file = $request->file('media_mobile');
             $isVideo = str_starts_with((string) $file->getMimeType(), 'video/');
             if ($isVideo) {
                 $p = $storeFile($file, 'sections/videos');
-                if ($p && empty($meta['background_video_mobile'])) { $meta['background_video_mobile'] = $p; $meta['background_image_mobile'] = null; }
+                if ($p) {
+                    try {
+                        if (!empty($meta['background_video_mobile']) && Storage::disk('s3')->exists($meta['background_video_mobile'])) {
+                            Storage::disk('s3')->delete($meta['background_video_mobile']);
+                        }
+                    } catch (\Exception $e) { /* ignore delete errors */ }
+                    $meta['background_video_mobile'] = $p;
+                    $meta['background_image_mobile'] = null;
+                }
             } else {
                 $p = $storeFile($file, 'sections');
-                if ($p && empty($meta['background_image_mobile'])) { $meta['background_image_mobile'] = $p; $meta['background_video_mobile'] = null; }
+                if ($p) {
+                    try {
+                        if (!empty($meta['background_image_mobile']) && Storage::disk('s3')->exists($meta['background_image_mobile'])) {
+                            Storage::disk('s3')->delete($meta['background_image_mobile']);
+                        }
+                    } catch (\Exception $e) { /* ignore delete errors */ }
+                    $meta['background_image_mobile'] = $p;
+                    $meta['background_video_mobile'] = null;
+                }
             }
         }
 

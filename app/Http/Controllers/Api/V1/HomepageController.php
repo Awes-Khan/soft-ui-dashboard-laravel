@@ -113,6 +113,7 @@ class HomepageController extends Controller
                     'content' => $iv->content,
                     'cta_text' => $meta['cta_text'] ?? null,
                     'cta_url' => $meta['cta_url'] ?? null,
+                    'image' => $urlFor($iv->background_image ?? null),
                     'image_mobile' => $urlFor($meta['background_image_mobile'] ?? null),
                 ];
 

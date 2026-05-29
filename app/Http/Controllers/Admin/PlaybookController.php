@@ -42,11 +42,17 @@ class PlaybookController extends Controller
         foreach ($sections as $idx => $s) {
             $key = $s['id'] ?? null; $submittedKeys[] = $key;
             $columns = $s['columns'] ?? null;
-            $mainImage = $s['mainImage'] ?? $existing->get($key)->mainImage ?? null;
+            $mainImage = $s['mainImage'] ?? ($existing->has($key) ? $existing->get($key)->mainImage : null);
             if ($request->hasFile("meta.sections.$idx.main_image_file")) {
-                $mainImage = $request->file("meta.sections.$idx.main_image_file")->store('playbook');
+                // delete previous main image from S3 if present
+                try {
+                    $old = ($existing->has($key) ? $existing->get($key)->mainImage : null);
+                    if (!empty($old) && Storage::disk('s3')->exists($old)) {
+                        Storage::disk('s3')->delete($old);
+                    }
+                } catch (\Exception $e) { /* ignore deletion errors */ }
+                $mainImage = Storage::disk('s3')->putFile('playbook', $request->file("meta.sections.$idx.main_image_file"));
             }
-            if ($request->hasFile("meta.sections.$idx.main_image_file")) $mainImage = $request->file("meta.sections.$idx.main_image_file")->store('playbook');
             $data = [
                 'section_title'=>$s['title'] ?? null,
                 'section_subtitle'=>$s['subTitle'] ?? null,
