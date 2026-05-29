@@ -124,16 +124,13 @@
 
                       <div class="col-12 mt-2">
                         <label class="form-control-label d-block">Playbook video (optional)</label>
-                        <input id="playbook_video" name="playbook_video" type="file" class="form-control js-editable {{ $errors->has('playbook_video') ? 'is-invalid' : '' }}" accept="video/*" {{ $startInEdit ? '' : 'disabled' }} />
-                        @error('playbook_video')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                        @if(!empty($meta['playbook_video']))
-                          <div class="mt-2"><a href="{{ media_url($meta['playbook_video']) }}" target="_blank">Current playbook video</a></div>
-                        @endif
-                        <video id="playbook-video-preview" class="w-100 border-radius-lg shadow-sm mt-2 {{ (!empty($meta['playbook_video']) ? '' : 'd-none') }}" style="max-height:220px;" controls>
-                          @if(!empty($meta['playbook_video']))
-                            <source src="{{ media_url($meta['playbook_video']) }}" />
-                          @endif
-                        </video>
+                          <video id="playbook-video-preview" class="w-100 border-radius-lg shadow-sm mt-2 {{ (!empty($meta['playbook_video']) ? '' : 'd-none') }}" style="max-height:220px;" controls>
+                              @if(!empty($meta['playbook_video']))
+                                  <source src="{{ media_url($meta['playbook_video']) }}" />
+                              @endif
+                          </video>
+                          <input id="playbook_video" name="playbook_video" type="file" class="form-control js-editable {{ $errors->has('playbook_video') ? 'is-invalid' : '' }}" accept="video/*" {{ $startInEdit ? '' : 'disabled' }} />
+                          @error('playbook_video')<div class="invalid-feedback">{{ $message }}</div>@enderror
                       </div>
 
                     </div>
