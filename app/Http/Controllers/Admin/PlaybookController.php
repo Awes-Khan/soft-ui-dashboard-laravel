@@ -14,7 +14,6 @@ class PlaybookController extends Controller
 
 
         $sections = Playbook::where('is_active', true)->orderBy('section_sort_order')->get();
-
         $response =  [
                 'playbook' => (object)['meta' =>
                     ['sections' => $sections->map(function ($section) {

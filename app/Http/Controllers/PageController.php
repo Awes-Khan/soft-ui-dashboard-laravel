@@ -250,6 +250,17 @@ class PageController extends Controller
             // ABOUT: small page with an optional background image
         } elseif ($name === 'playbook-main') {
             //Image & video handled by common code
+            if ($request->hasFile('playbook_video')) {
+                $p = $storeFile($request->file('playbook_video'), 'sections/videos');
+                if ($p) {
+                    try {
+                        if (!empty($meta['playbook_video']) && Storage::disk('s3')->exists($meta['playbook_video'])) {
+                            Storage::disk('s3')->delete($meta['playbook_video']);
+                        }
+                    } catch (\Exception $e) { /* ignore delete errors */ }
+                    $meta['playbook_video'] = $p;
+                }
+            }
         } elseif ($name === 'interview-main') {
             //Image & videos handled by common code
         }
@@ -290,6 +301,7 @@ class PageController extends Controller
             'media_mobile' => ['nullable', 'file', 'max:51200', 'mimetypes:image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/ogg,video/x-matroska'],
             'media_kind' => ['nullable', 'in:image,video'],
             'media_kind_mobile' => ['nullable', 'in:image,video'],
+            'playbook_video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg,video/x-matroska', 'max:51200'],
         ];
     }
 }

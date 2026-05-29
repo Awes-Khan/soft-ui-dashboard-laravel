@@ -122,6 +122,20 @@
                           <p class="text-xs text-secondary mt-1 mb-0">MP4/WebM/Ogg video up to 50MB.</p>
                       </div>
 
+                      <div class="col-12 mt-2">
+                        <label class="form-control-label d-block">Playbook video (optional)</label>
+                        <input id="playbook_video" name="playbook_video" type="file" class="form-control js-editable {{ $errors->has('playbook_video') ? 'is-invalid' : '' }}" accept="video/*" {{ $startInEdit ? '' : 'disabled' }} />
+                        @error('playbook_video')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        @if(!empty($meta['playbook_video']))
+                          <div class="mt-2"><a href="{{ media_url($meta['playbook_video']) }}" target="_blank">Current playbook video</a></div>
+                        @endif
+                        <video id="playbook-video-preview" class="w-100 border-radius-lg shadow-sm mt-2 {{ (!empty($meta['playbook_video']) ? '' : 'd-none') }}" style="max-height:220px;" controls>
+                          @if(!empty($meta['playbook_video']))
+                            <source src="{{ media_url($meta['playbook_video']) }}" />
+                          @endif
+                        </video>
+                      </div>
+
                     </div>
                   </div>
                 <div class="col-12 mt-3">
@@ -189,6 +203,8 @@
       var mediaKindVideoBtn = document.getElementById('media-kind-video');
       var mobileImagePreview = document.getElementById('playbook-image-mobile-preview');
       var mobileVideoPreview = document.getElementById('playbook-video-mobile-preview');
+      var playbookVideoPreview = document.getElementById('playbook-video-preview');
+      var playbookVideoInput = document.getElementById('playbook_video');
       var backgroundImageMobileInput = document.getElementById('background_image_mobile');
       var backgroundVideoMobileInput = document.getElementById('background_video_mobile');
 
@@ -199,6 +215,7 @@
       var originalVideoSrc = (videoPreview && videoPreview.querySelector('source')) ? (videoPreview.querySelector('source').getAttribute('src') || '') : '';
       var originalMobileImageSrc = mobileImagePreview ? (mobileImagePreview.getAttribute('src') || '') : '';
       var originalMobileVideoSrc = (mobileVideoPreview && mobileVideoPreview.querySelector('source')) ? (mobileVideoPreview.querySelector('source').getAttribute('src') || '') : '';
+      var originalPlaybookVideoSrc = (playbookVideoPreview && playbookVideoPreview.querySelector('source')) ? (playbookVideoPreview.querySelector('source').getAttribute('src') || '') : '';
 
       // toggle media kind buttons style and hidden inputs
       function setMediaKind(kind) {
@@ -251,6 +268,13 @@
           if (originalMobileVideoSrc && mobileVideoPreview) { var s = mobileVideoPreview.querySelector('source'); if (!s) { s = document.createElement('source'); mobileVideoPreview.appendChild(s); } s.setAttribute('src', originalMobileVideoSrc); mobileVideoPreview.load(); mobileVideoPreview.classList.remove('d-none'); } else if (mobileVideoPreview) { mobileVideoPreview.classList.add('d-none'); }
           if (originalMobileImageSrc && mobileImagePreview) { mobileImagePreview.src = originalMobileImageSrc; mobileImagePreview.classList.remove('d-none'); } else if (mobileImagePreview) { mobileImagePreview.classList.add('d-none'); }
         }
+        // restore playbook video preview
+        if (playbookVideoPreview) {
+          if (originalPlaybookVideoSrc) {
+            var s = playbookVideoPreview.querySelector('source'); if (!s) { s = document.createElement('source'); playbookVideoPreview.appendChild(s); }
+            s.setAttribute('src', originalPlaybookVideoSrc); playbookVideoPreview.load(); playbookVideoPreview.classList.remove('d-none');
+          } else { playbookVideoPreview.classList.add('d-none'); }
+        }
       }
 
       // wire up UI buttons
@@ -281,6 +305,14 @@
       }
       if (backgroundVideoMobileInput && mobileVideoPreview) {
         backgroundVideoMobileInput.addEventListener('change', function () { var f = backgroundVideoMobileInput.files && backgroundVideoMobileInput.files[0]; if (!f) return; var s = mobileVideoPreview.querySelector('source'); if (!s) { s = document.createElement('source'); mobileVideoPreview.appendChild(s); } s.setAttribute('src', URL.createObjectURL(f)); mobileVideoPreview.load(); mobileVideoPreview.classList.remove('d-none'); if (mobileImagePreview) mobileImagePreview.classList.add('d-none'); });
+      }
+
+      if (playbookVideoInput && playbookVideoPreview) {
+        playbookVideoInput.addEventListener('change', function () {
+          var f = playbookVideoInput.files && playbookVideoInput.files[0]; if (!f) return;
+          var s = playbookVideoPreview.querySelector('source'); if (!s) { s = document.createElement('source'); playbookVideoPreview.appendChild(s); }
+          s.setAttribute('src', URL.createObjectURL(f)); playbookVideoPreview.load(); playbookVideoPreview.classList.remove('d-none');
+        });
       }
 
       if (mediaKindInput) { original[mediaKindInput.name] = mediaKindInput.value; setMediaKind(mediaKindInput.value); }
