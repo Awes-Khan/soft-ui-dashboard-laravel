@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Interview;
 use App\Models\Section;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 
@@ -376,6 +377,8 @@ class InterviewController extends Controller
 
             // Resequence remaining featured items, so their orders are contiguous
             $this->resequenceFeatured();
+            // Invalidate homepage cache so API returns fresh content
+            try { Cache::forget('homepage:v1'); } catch (\Exception $e) { /* ignore cache errors */ }
 
             return response()->json(['ok' => true, 'featured' => false]);
         }
@@ -394,16 +397,16 @@ class InterviewController extends Controller
             return response()->json(['ok' => false, 'message' => 'Maximum of ' . $this->maxFeatured . ' featured interviews allowed'], 422);
         }
 
-        // resequence and update section meta
-        $this->resequenceFeatured();
-
         // Enable featured and set its featured_order to the next number (based on current featured count)
         $meta['featured_home'] = true;
         $currentFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
         $meta['featured_order'] = $currentFeatured + 1;
         $interview->meta = $meta;
         $interview->save();
-
+        // resequence and update section meta
+        $this->resequenceFeatured();
+        // Invalidate homepage cache so API returns fresh content
+        try { Cache::forget('homepage:v1'); } catch (\Exception $e) { /* ignore cache errors */ }
         return response()->json(['ok' => true, 'featured' => true, 'order' => $meta['featured_order']]);
     }
 
