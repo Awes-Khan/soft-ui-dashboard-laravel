@@ -85,7 +85,17 @@
 				<div class="col-md-6">
 				  <div class="card p-3 mb-3">
 					<h6 class="mb-2">Featured Interviews for Home Page</h6>
-					<p class="text-xs text-secondary">Select and order up to 6 interviews for homepage</p>
+					@php $maxFeatured = old('meta.max_featured_interviews', $meta['max_featured_interviews'] ?? config('settings.max_featured_interviews', 7)); $maxFeatured = intval($maxFeatured) > 0 ? intval($maxFeatured) : 7; @endphp
+					<p class="text-xs text-secondary">Select and order up to {{ $maxFeatured }} interviews for homepage</p>
+					<div class="mb-3">
+					  <label class="form-control-label">Max featured on homepage</label>
+					  <div class="input-group input-group-sm" style="max-width:240px;">
+						<button type="button" id="max-featured-decr" class="btn btn-sm btn-outline-secondary js-editable" {{ $startInEdit ? '' : 'disabled' }} aria-label="decrease">−</button>
+						<input id="meta_max_featured_interviews" name="meta[max_featured_interviews]" type="number" min="1" class="form-control form-control-sm text-center js-editable @error('meta.max_featured_interviews') is-invalid @enderror" style="max-width:96px; margin-bottom: 1rem;" value="{{ old('meta.max_featured_interviews', $meta['max_featured_interviews'] ?? $maxFeatured) }}" {{ $startInEdit ? '' : 'disabled' }} />
+						<button type="button" id="max-featured-incr" class="btn btn-sm btn-outline-secondary js-editable" {{ $startInEdit ? '' : 'disabled' }} aria-label="increase">+</button>
+					  </div>
+					  @error('meta.max_featured_interviews')<div class="invalid-feedback">{{ $message }}</div>@enderror
+					</div>
 
 					<div class="row">
 					  <div class="col-12">
@@ -143,7 +153,7 @@
 							@endif
 						  @endforeach
 						</div>
-						<div class="text-xs text-secondary mt-1" id="featured-helper">Select and order up to 6 interviews for homepage</div>
+						<div class="text-xs text-secondary mt-1" id="featured-helper">Select and order up to {{ $maxFeatured }} interviews for homepage</div>
 					  </div>
 					</div>
 
@@ -187,8 +197,10 @@
 
 	  function selectedCount() { return selectedList.querySelectorAll('.selected-item').length; }
 
+	  function getMaxFeatured() { var el = document.getElementById('meta_max_featured_interviews'); var v = parseInt(el && el.value); if (isNaN(v) || v < 1) return 7; return v; }
+
 	  function addToSelected(avEl) {
-		if (selectedCount() >= 6) { alert('You can select up to 6 interviews'); return; }
+		var mf = getMaxFeatured(); if (selectedCount() >= mf) { alert('You can select up to ' + mf + ' interviews'); return; }
 		var id = avEl.getAttribute('data-id'); if (!id) return;
 		if (selectedList.querySelector('[data-id="' + id + '"]')) return;
 
@@ -226,11 +238,23 @@
 	  function selectedDragOver(e) { e.preventDefault(); var target = e.target.closest('.selected-item'); if (!target) return; target.classList.add('drag-over'); }
 	  function selectedDrop(e) { e.preventDefault(); var id = e.dataTransfer.getData('text/plain'); var dragged = selectedList.querySelector('[data-id="' + id + '"]'); if (!dragged) return; var target = e.target.closest('.selected-item'); if (!target || target === dragged) return; selectedList.insertBefore(dragged, target); selectedList.querySelectorAll('.selected-item').forEach(function (el) { el.classList.remove('drag-over'); }); }
 
-	  form.addEventListener('submit', function (e) { if (selectedCount() > 6) { e.preventDefault(); alert('Please select no more than 6 interviews.'); return false; } });
+	  form.addEventListener('submit', function (e) { var mf = getMaxFeatured(); if (selectedCount() > mf) { e.preventDefault(); alert('Please select no more than ' + mf + ' interviews.'); return false; } });
 
 	  if (editBtn) editBtn.addEventListener('click', function () { setTimeout(function(){ bindAvailable(); bindSelectedInteractions(); }, 50); });
 	  if (cancelBtn) cancelBtn.addEventListener('click', function () { setTimeout(function(){ bindAvailable(); bindSelectedInteractions(); }, 50); });
 
+	  // init increment/decrement buttons
+	  var incr = document.getElementById('max-featured-incr');
+	  var decr = document.getElementById('max-featured-decr');
+	  var input = document.getElementById('meta_max_featured_interviews');
+      if (incr) incr.addEventListener('click', function () {
+          if (!input) return; input.value = Math.max(1, (parseInt(input.value) || 0) + 1);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+	  if (decr) decr.addEventListener('click', function () {
+          if (!input) return; input.value = Math.max(1, (parseInt(input.value) || 1) - 1);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
 	  bindAvailable(); bindSelectedInteractions();
 	});
   </script>

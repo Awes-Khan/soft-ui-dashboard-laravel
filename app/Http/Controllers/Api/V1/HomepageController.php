@@ -100,7 +100,7 @@ class HomepageController extends Controller
                 ];
             }
 
-            // INTERVIEWS - header + featured top 6
+            // INTERVIEWS - header + featured top 7
             $iv = $sections->get('interviews');
             $interviews = [
                 'header' => null,
@@ -120,7 +120,9 @@ class HomepageController extends Controller
                 $featuredIds = [];
                 if (!empty($meta['featured_interviews']) && is_array($meta['featured_interviews'])) {
                     $featuredIds = array_values(array_filter(array_map('intval', $meta['featured_interviews'])));
-                    $featuredIds = array_slice($featuredIds, 0, 6);
+                    $max = isset($meta['max_featured_interviews']) ? intval($meta['max_featured_interviews']) : 7;
+                    $max = $max > 0 ? $max : 7;
+                    $featuredIds = array_slice($featuredIds, 0, $max);
                 }
 
                 if (!empty($featuredIds)) {

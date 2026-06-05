@@ -223,12 +223,14 @@ class PageController extends Controller
         // INSIGHTS: allow optional page background video upload stored to meta.video_url
         } elseif ($name === 'insights') {
             //video handled by common  code
-        // INTERVIEWS: normalize featured_interviews array and cap to 6
+        // INTERVIEWS: normalize featured_interviews array and cap to default 7
         } elseif ($name === 'interviews') {
             //Image handled by common code
             if (isset($meta['featured_interviews']) && is_array($meta['featured_interviews'])) {
                 $ids = array_values(array_filter(array_map('intval', $meta['featured_interviews'])));
-                $meta['featured_interviews'] = array_slice($ids, 0, 6);
+                $max = isset($meta['max_featured_interviews']) ? intval($meta['max_featured_interviews']) : 7;
+                $max = $max > 0 ? $max : 7;
+                $meta['featured_interviews'] = array_slice($ids, 0, $max);
             }
 
         // RESOURCES: per-card background uploads (meta.cards[*][background_file])
@@ -265,7 +267,10 @@ class PageController extends Controller
             //Image & videos handled by common code
         }
 
-        // write meta and save the section
+        // ensure max_featured_interviews is an integer when provided
+        if (isset($meta['max_featured_interviews'])) {
+            $meta['max_featured_interviews'] = intval($meta['max_featured_interviews']);
+        }
         $section->meta = empty($meta) ? null : $meta;
         $section->save();
 
@@ -292,6 +297,7 @@ class PageController extends Controller
             'meta.cards.*.background_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'meta.featured_interviews' => ['nullable', 'array'],
             'meta.featured_interviews.*' => ['integer'],
+            'meta.max_featured_interviews' => ['nullable', 'integer'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:10240'],
             'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg,video/x-matroska', 'max:51200'],
             'background_video_mobile' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/ogg,video/x-matroska', 'max:51200'],
