@@ -173,8 +173,8 @@ class InterviewController extends Controller
 
         // If featured_home was requested but no featured_order provided, assign next available order
         if (!empty($data['meta']['featured_home']) && empty($data['meta']['featured_order'])) {
-            $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
-            $data['meta']['featured_order'] = $maxOrder ? $maxOrder + 1 : 1;
+            $countFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
+            $data['meta']['featured_order'] = $countFeatured + 1;
         }
 
         // If no sort_order provided, default to next highest sort_order so new items appear last
@@ -185,6 +185,9 @@ class InterviewController extends Controller
 
         // create interview
         $interview = Interview::create($data);
+
+        // resequence and update section meta
+        $this->resequenceFeatured();
 
         return redirect('admins/interviews')->with('success', 'Interview created successfully.');
     }
@@ -295,6 +298,9 @@ class InterviewController extends Controller
             if ($currentFeatured >= $this->maxFeatured) {
                 return redirect()->back()->withInput()->with('error', 'Maximum of ' . $this->maxFeatured . ' featured interviews allowed');
             }
+            if (empty($data['meta']['featured_order'])) {
+                $data['meta']['featured_order'] = $currentFeatured + 1;
+            }
         }
 
         // If featured was removed, ensure we remove featured_order and resequence after update
@@ -315,6 +321,9 @@ class InterviewController extends Controller
         if ($shouldResequenceAfter) {
             $this->resequenceFeatured();
         }
+
+        // resequence and update section meta
+        $this->resequenceFeatured();
 
         return redirect('admins/interviews')->with('success', 'Interview updated successfully.');
     }
@@ -365,7 +374,7 @@ class InterviewController extends Controller
             $interview->meta = $meta;
             $interview->save();
 
-            // Resequence remaining featured items so their orders are contiguous
+            // Resequence remaining featured items, so their orders are contiguous
             $this->resequenceFeatured();
 
             return response()->json(['ok' => true, 'featured' => false]);
@@ -385,10 +394,13 @@ class InterviewController extends Controller
             return response()->json(['ok' => false, 'message' => 'Maximum of ' . $this->maxFeatured . ' featured interviews allowed'], 422);
         }
 
-        // Enable featured and set its featured_order to the next number
+        // resequence and update section meta
+        $this->resequenceFeatured();
+
+        // Enable featured and set its featured_order to the next number (based on current featured count)
         $meta['featured_home'] = true;
-        $maxOrder = Interview::all()->map(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)->max();
-        $meta['featured_order'] = $maxOrder ? $maxOrder + 1 : 1;
+        $currentFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
+        $meta['featured_order'] = $currentFeatured + 1;
         $interview->meta = $meta;
         $interview->save();
 
@@ -422,6 +434,12 @@ class InterviewController extends Controller
             $item->meta = $meta;
             $item->save();
         }
+        // update section meta list
+        $section = Section::firstOrCreate(['name' => 'interviews']);
+        $smeta = is_array($section->meta) ? $section->meta : [];
+        $smeta['featured_interviews'] = array_map(fn($it) => $it->id, $featured->all());
+        $section->meta = $smeta;
+        $section->save();
     }
 
     /**
@@ -443,7 +461,6 @@ class InterviewController extends Controller
             }
         }
     }
-
     /**
      * Try to get video duration in seconds using ffprobe. Returns float seconds or null.
      */
