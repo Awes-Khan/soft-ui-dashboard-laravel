@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use Illuminate\Support\Facades\Schema;
@@ -123,99 +124,98 @@ class AuthController extends Controller
 
 
 
-        switch ($code) {
-            case 0:
-                // Success - create or update user and login
-                if (!is_array($pdata)) {
-                    return response()->json(['authenticated' => false, 'error' => 'invalid_payload'], 400);
-                }
+        if($code == 0) {
+            // Success - create or update user and login
+            if (!is_array($pdata)) {
+                return response()->json(['authenticated' => false, 'error' => 'invalid_payload'], 400);
+            }
 
-                // map partner fields (accept different key casings)
-                $pid = $pdata['ID'] ?? ($pdata['Id'] ?? ($pdata['id'] ?? null));
-                $first = $pdata['FIRST_NAME'] ?? ($pdata['first_name'] ?? null);
-                $last = $pdata['LAST_NAME'] ?? ($pdata['last_name'] ?? null);
-                $company = $pdata['COMPANY_NAME'] ?? ($pdata['company_name'] ?? null);
-                $title = $pdata['TITLE'] ?? ($pdata['title'] ?? null);
-                $email = $pdata['EMAIL'] ?? ($pdata['email'] ?? null);
+            // map partner fields (accept different key casings)
+            $pid = $pdata['ID'] ?? ($pdata['Id'] ?? ($pdata['id'] ?? null));
+            $first = $pdata['FIRST_NAME'] ?? ($pdata['first_name'] ?? null);
+            $last = $pdata['LAST_NAME'] ?? ($pdata['last_name'] ?? null);
+            $company = $pdata['COMPANY_NAME'] ?? ($pdata['company_name'] ?? null);
+            $title = $pdata['TITLE'] ?? ($pdata['title'] ?? null);
+            $email = $pdata['EMAIL'] ?? ($pdata['email'] ?? null);
 
-                if (empty($pid)) {
-                    return response()->json(['authenticated' => false, 'error' => 'missing_pid'], 400);
-                }
+            if (empty($pid)) {
+                return response()->json(['authenticated' => false, 'error' => 'missing_pid'], 400);
+            }
 
-                // Build attributes to persist
-                $attrs = [
+            // Build attributes to persist
+            $attrs = [
+                'pid' => $pid,
+                'first_name' => $first,
+                'last_name' => $last,
+                'company_name' => $company,
+                'title' => $title,
+                'name' => trim(($first ?? '') . ' ' . ($last ?? '')),
+            ];
+
+            // partner may not provide email - synthesize one to satisfy users.email non-null constraint
+            if (!empty($email)) {
+                $attrs['email'] = $email;
+            } else {
+                $attrs['email'] = $pid . '@partner.local';
+            }
+
+            // password: if partner provided password use it, otherwise generate a random one
+            if (!empty($pdata['password'])) {
+                $attrs['password'] = bcrypt($pdata['password']);
+            } else {
+                $attrs['password'] = bcrypt(Str::random(40));
+            }
+
+            // Update or create by pid
+            $user = User::updateOrCreate(['pid' => $pid], $attrs);
+
+            // update last_login_time
+            $user->last_login_time = now();
+            $user->save();
+
+            // Log the user in using the web/session guard and regenerate the session
+            // Note: these routes must run under the 'web' middleware so the session cookie is set.
+            $remember = false;
+            if ($request->query('remember') || $request->has('remember')) {
+                $remember = true;
+            }
+            Auth::guard('web')->login($user, $remember);
+
+            // Regenerate session ID to prevent fixation attacks and ensure the session is stored
+            try {
+                $request->session()->regenerate();
+            } catch (\Exception $e) {
+                // If session isn't available (e.g. route not under web middleware), ignore here.
+            }
+
+            $encodedId = rtrim(
+                strtr(base64_encode((string)$pid), '+/', '-_'),
+                '='
+            );
+
+            // Create a personal access token so non-browser clients can use it
+            try {
+                $plainToken = $user->createToken('partner-callback', ['*'], now()->addHours(12))->plainTextToken;
+            } catch (\Exception $e) {
+                // Token creation failure should not break session login
+                $plainToken = null;
+            }
+
+            // If API client expects JSON, return pid, token and authenticated flag
+            if ($request->wantsJson() || $request->expectsJson()) {
+                return response()->json([
+                    'authenticated' => true,
                     'pid' => $pid,
-                    'first_name' => $first,
-                    'last_name' => $last,
-                    'company_name' => $company,
-                    'title' => $title,
-                    'name' => trim(($first ?? '') . ' ' . ($last ?? '')),
-                ];
+                    'user_id' => $user->id,
+                    'token' => $plainToken,
+                ]);
+            }
 
-                // partner may not provide email - synthesize one to satisfy users.email non-null constraint
-                if (!empty($email)) {
-                    $attrs['email'] = $email;
-                } else {
-                    $attrs['email'] = $pid . '@partner.local';
-                }
-
-                // password: if partner provided password use it, otherwise generate a random one
-                if (!empty($pdata['password'])) {
-                    $attrs['password'] = bcrypt($pdata['password']);
-                } else {
-                    $attrs['password'] = bcrypt(Str::random(40));
-                }
-
-                // Update or create by pid
-                $user = User::updateOrCreate(['pid' => $pid], $attrs);
-
-                // update last_login_time
-                $user->last_login_time = now();
-                $user->save();
-
-                // Log the user in using the web/session guard and regenerate the session
-                // Note: these routes must run under the 'web' middleware so the session cookie is set.
-                $remember = false;
-                if ($request->query('remember') || $request->has('remember')) {
-                    $remember = true;
-                }
-                Auth::guard('web')->login($user, $remember);
-
-                // Regenerate session ID to prevent fixation attacks and ensure the session is stored
-                try {
-                    $request->session()->regenerate();
-                } catch (\Exception $e) {
-                    // If session isn't available (e.g. route not under web middleware), ignore here.
-                }
-
-                $encodedId = rtrim(
-                    strtr(base64_encode((string)$pid), '+/', '-_'),
-                    '='
-                );
-
-                // Create a personal access token so non-browser clients can use it
-                try {
-                    $plainToken = $user->createToken('partner-callback',['*'],now()->addHours(12))->plainTextToken;
-                } catch (\Exception $e) {
-                    // Token creation failure should not break session login
-                    $plainToken = null;
-                }
-
-                // If API client expects JSON, return pid, token and authenticated flag
-                if ($request->wantsJson() || $request->expectsJson()) {
-                    return response()->json([
-                        'authenticated' => true,
-                        'pid' => $pid,
-                        'user_id' => $user->id,
-                        'token' => $plainToken,
-                    ]);
-                }
-
-                // Otherwise redirect back to frontend with pid and token as query params
-                $query = 'pid=' . urlencode($encodedId);
-                if (!empty($plainToken)) {
-                    $query .= '&token=' . urlencode($plainToken);
-                }
+            // Otherwise redirect back to frontend with pid and token as query params
+            $query = 'pid=' . urlencode($encodedId);
+            if (!empty($plainToken)) {
+                $query .= '&token=' . urlencode($plainToken);
+            }
 
 //                return response()->json([
 //                        'authenticated' => true,
@@ -225,26 +225,16 @@ class AuthController extends Controller
 //                        'user' => $user->toArray()
 //                    ]
 //                );
-                return redirect($redirectUrl.'/?'.$query);
+            return redirect($redirectUrl . '/?' . $query);
 
-            case 2:
-                if ($request->wantsJson() || $request->expectsJson()) {
-                    return response()->json(['authenticated' => false, 'error' => 'cancelled'], 200);
-                }
-                return redirect($redirectUrl.'/?error=cancelled');
-
-            case 3:
-                if ($request->wantsJson() || $request->expectsJson()) {
-                    return response()->json(['authenticated' => false, 'error' => 'restricted'], 200);
-                }
-                return redirect($redirectUrl.'/?error=restricted');
-
-            default:
-                if ($request->wantsJson() || $request->expectsJson()) {
-                    return response()->json(['authenticated' => false, 'error' => 'unknown'], 400);
-                }
-                return redirect($redirectUrl.'/?error=unknown');
+        } elseif ($code == 2 || $code == 3) {
+            Log::error('Partner login failed: ' . $message, $payload);
+            return redirect('https://www.ana.net/content/show/id/gc-ai-hub');
+        } else {
+            Log::error('Partner login failed: ' . $message, $payload);
+            return redirect('https://www.ana.net/content/show/id/gc-ai-hub');
         }
+
     }
 
     /**
