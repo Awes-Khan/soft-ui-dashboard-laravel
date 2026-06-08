@@ -49,7 +49,7 @@
                       @error('video_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
                       @if(!empty($interview->video_url))
                         <div class="mt-2">
-                          <a href="{{ media_url($interview->video_url) }}" target="_blank">Current video</a>
+                          <a href="{{ media_url($interview->video_url) }}" target="_blank">Current URL</a>
                         </div>
                       @endif
                     </div>
@@ -140,7 +140,7 @@
                   <button class="btn btn-sm btn-secondary py-1 px-3" type="button" onclick="window.location='{{ url('admins/interviews') }}'">Cancel</button>
                   <button class="btn btn-sm btn-primary py-1 px-3" type="submit">Save Changes</button>
                 </div>
-                  
+
               </form>
             </div>
           </div>

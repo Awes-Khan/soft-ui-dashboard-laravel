@@ -73,6 +73,14 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
         Route::put('/', [PlaybookController::class, 'update']);
     });
 
+	// Policies management under /admins/policies/{name}
+	Route::prefix('policies')->group(function () {
+		// maps to /admins/policies/{name}/edit
+		Route::get('{name}/edit', [PageController::class, 'edit']);
+		// maps to PUT /admins/policies/{name}
+		Route::put('{name}', [PageController::class, 'update']);
+	});
+
     // Section management under /admins/sections/{name}
     Route::prefix('sections')->group(function () {
 		// maps to /admins/sections/{name}/edit
