@@ -14,9 +14,11 @@ class PageController extends Controller
     public function edit($name)
     {
         $section = Section::firstOrCreate(['name' => $name]);
-        // prefer admin.interviews.*, then admin.playbooks.*, then admin.sections.*, then fallback
+        // prefer admin.playbooks.*, admin.policies.*, then admin.sections.*, admin.interviews.*, then fallback
         if (View::exists("admin.playbooks.$name")) {
             $view = "admin.playbooks.$name";
+        } elseif (View::exists("admin.policies.$name")) {
+            $view = "admin.policies.$name";
         } elseif (View::exists("admin.sections.$name")) {
             $view = "admin.sections.$name";
         }elseif (View::exists("admin.interviews.$name")) {

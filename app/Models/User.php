@@ -30,6 +30,7 @@ class User extends Authenticatable
         'company_name',
         'title',
         'last_login_time',
+        'policy_acceptances',
     ];
 
     /**
@@ -50,6 +51,7 @@ class User extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'last_login_time' => 'datetime',
+        'policy_acceptances' => 'array',
     ];
 
 }
