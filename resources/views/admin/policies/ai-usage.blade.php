@@ -96,16 +96,83 @@
       var editorInstance = null;
       var editorLoading = false;
 
-      function initEditor(callback) {
-        if (editorInstance || editorLoading) { if (callback) callback(); return; }
-        editorLoading = true;
-        ClassicEditor.create(document.querySelector('#content')).then(function (editor) {
-          editorInstance = editor;
-          editor.isReadOnly = true;
-          editorLoading = false;
-          if (callback) callback();
-        }).catch(function (error) { console.error(error); editorLoading = false; if (callback) callback(); });
-      }
+        function initEditor(callback) {
+            if (editorInstance || editorLoading) {
+                if (callback) callback();
+                return;
+            }
+
+            editorLoading = true;
+
+            ClassicEditor.create(document.querySelector('#content'), {
+                toolbar: [
+                    'undo',
+                    'redo',
+                    '|',
+                    'heading',
+                    '|',
+                    'bold',
+                    'italic',
+                    'underline',
+                    'link',
+                    '|',
+                    'alignment',
+                    '|',
+                    'bulletedList',
+                    'numberedList',
+                    '|',
+                    'insertTable'
+                ],
+
+                heading: {
+                    options: [
+                        {
+                            model: 'paragraph',
+                            title: 'Paragraph',
+                            class: 'ck-heading_paragraph'
+                        },
+                        {
+                            model: 'heading1',
+                            view: 'h1',
+                            title: 'Heading 1'
+                        },
+                        {
+                            model: 'heading2',
+                            view: 'h2',
+                            title: 'Heading 2'
+                        },
+                        {
+                            model: 'heading3',
+                            view: 'h3',
+                            title: 'Heading 3'
+                        }
+                    ]
+                },
+
+                table: {
+                    contentToolbar: [
+                        'tableColumn',
+                        'tableRow',
+                        'mergeTableCells',
+                        'tableProperties',
+                        'tableCellProperties'
+                    ]
+                }
+            })
+                .then(function (editor) {
+                    editorInstance = editor;
+                    editor.isReadOnly = true;
+                    editorLoading = false;
+
+                    if (callback) callback();
+                })
+                .catch(function (error) {
+                    console.error(error);
+                    editorLoading = false;
+
+                    if (callback) callback();
+                });
+        }
 
       function destroyEditor() {
         if (!editorInstance) return;
