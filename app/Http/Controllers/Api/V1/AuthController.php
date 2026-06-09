@@ -268,6 +268,7 @@ class AuthController extends Controller
                 'company_name' => $user->company_name ?? null,
                 'title' => $user->title ?? null,
                 'last_login_time' => isset($user->last_login_time) ? $user->last_login_time->toDateTimeString() : null,
+                'policy_acceptances' => $user->policy_acceptances ?? [],
             ];
 
             return response()->json([
