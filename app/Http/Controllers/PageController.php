@@ -276,8 +276,8 @@ class PageController extends Controller
         $section->meta = empty($meta) ? null : $meta;
         $section->save();
 
-        // Invalidate homepage cache so API returns fresh content
-        try { Cache::forget('homepage:v1'); } catch (\Exception $e) { /* ignore cache errors */ }
+        // Invalidate homepage & policies cache so API returns fresh content
+        try { Cache::forget('homepage:v1'); Cache::forget("policies:{$name}"); } catch (\Exception $e) { /* ignore cache errors */ }
 
         return back()->with('success', ucfirst($name) . ' section updated successfully.');
     }
