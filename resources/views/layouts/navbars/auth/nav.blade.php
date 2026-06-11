@@ -16,6 +16,12 @@
             </div>
             </div>
             <ul class="navbar-nav  justify-content-end">
+            <li class="nav-item d-flex align-items-center me-3">
+                <a href="#" class="nav-link text-body font-weight-bold px-0" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                    <i class="fa fa-key me-sm-1"></i>
+                    <span class="d-sm-inline d-none">Change Password</span>
+                </a>
+            </li>
             <li class="nav-item d-flex align-items-center">
                 <a href="{{ url('/admins/logout')}}" class="nav-link text-body font-weight-bold px-0">
                     <i class="fa fa-user me-sm-1"></i>
@@ -107,5 +113,62 @@
             </ul>
         </div>
     </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="changePasswordModalLabel">Change Password</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form method="POST" action="{{ route('password.change.update') }}">
+          @csrf
+          <div class="modal-body">
+            @if ($errors->has('current_password') || $errors->has('password'))
+              <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">
+                  @error('current_password')
+                    <li>{{ $message }}</li>
+                  @enderror
+                  @error('password')
+                    <li>{{ $message }}</li>
+                  @enderror
+                </ul>
+              </div>
+            @endif
+            @if (session('success'))
+              <div class="alert alert-success" role="alert">{{ session('success') }}</div>
+            @endif
+            <div class="mb-3">
+              <label for="current_password" class="form-label">Current Password</label>
+              <input type="password" name="current_password" id="current_password" class="form-control @error('current_password') is-invalid @enderror" required autocomplete="current-password">
+            </div>
+            <div class="mb-3">
+              <label for="password" class="form-label">New Password</label>
+              <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror" required autocomplete="new-password">
+            </div>
+            <div class="mb-3">
+              <label for="password_confirmation" class="form-label">Confirm New Password</label>
+              <input type="password" name="password_confirmation" id="password_confirmation" class="form-control" required autocomplete="new-password">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  @if ($errors->has('current_password') || $errors->has('password') || session('success'))
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var el = document.getElementById('changePasswordModal');
+      if (el) { var modal = new bootstrap.Modal(el); modal.show(); }
+    });
+  </script>
+  @endif
 </nav>
 <!-- End Navbar -->
