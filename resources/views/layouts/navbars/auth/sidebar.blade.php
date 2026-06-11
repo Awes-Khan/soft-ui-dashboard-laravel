@@ -92,17 +92,12 @@
         <a class="nav-link {{ ($interviewsOpen ? 'active' : '') }}" data-bs-toggle="collapse" href="#interviews-section" role="button"
             aria-expanded="{{ ($interviewsOpen ? 'true' : 'false') }}" aria-controls="interviews-section">
           <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
-            <svg width="12px" height="12px" viewBox="0 0 42 42" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-              <title>interviews</title>
-              <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
-                <g transform="translate(-1869.000000, -293.000000)" fill="#FFFFFF" fill-rule="nonzero">
-                  <g transform="translate(1716.000000, 291.000000)">
-                    <g transform="translate(153.000000, 2.000000)">
-                      <path class="color-background opacity-6" d="M21,7 C17.14,7 14,10.14 14,14 L14,17 C14,20.86 17.14,24 21,24 C24.86,24 28,20.86 28,17 L28,14 C28,10.14 24.86,7 21,7 Z"></path>
-                      <path class="color-background" d="M17 17c0 2.21 1.79 4 4 4s4-1.79 4-4v-3c0-2.21-1.79-4-4-4s-4 1.79-4 4v3zM21 26c-4.97 0-9 4.03-9 9h2c0-3.86 3.14-7 7-7s7 3.14 7 7h2c0-4.97-4.03-9-9-9zM20 35h2v6h-2v-6z"></path>
-                    </g>
-                  </g>
-                </g>
+            <svg width="16px" height="16px" viewBox="0 0 24 24" aria-label="Interviews" role="img" xmlns="http://www.w3.org/2000/svg">
+              <title>Interviews</title>
+              <g fill="#FFFFFF" fill-rule="nonzero">
+                <path class="color-background" d="M12 14a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v4a3 3 0 0 0 3 3z"></path>
+                <path class="color-background opacity-6" d="M19 11a7 7 0 0 1-14 0H3a9 9 0 0 0 18 0h-2z"></path>
+                <path class="color-background" d="M11 20h2v3h-2z"></path>
               </g>
             </svg>
           </div>
@@ -222,6 +217,24 @@
           </ul>
         </div>
       </li>
+      @php $isSuper = auth('admin')->check() && auth('admin')->user()->isSuperAdmin(); @endphp
+      @if($isSuper)
+          <li class="nav-item">
+              <a class="nav-link {{ (Request::is('admins/admins*') ? 'active' : '') }}" href="{{ url('admins/admins') }}">
+                  <div class="icon icon-shape icon-sm shadow border-radius-md bg-white text-center me-2 d-flex align-items-center justify-content-center">
+                      <svg width="16px" height="16px" viewBox="0 0 24 24" aria-label="Sub Admins" role="img" xmlns="http://www.w3.org/2000/svg">
+                          <title>Sub Admins</title>
+                          <g fill="#FFFFFF" fill-rule="nonzero">
+                              <path class="color-background" d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3z"/>
+                              <path class="color-background opacity-6" d="M16 13c-2.761 0-5 2.239-5 5h2a3 3 0 0 1 6 0h2c0-2.761-2.239-5-5-5z"/>
+                              <path class="color-background opacity-6" d="M8 13c-2.761 0-5 2.239-5 5h2a3 3 0 0 1 6 0h2c0-2.761-2.239-5-5-5z"/>
+                          </g>
+                      </svg>
+                  </div>
+                  <span class="nav-link-text ms-1">Sub Admins</span>
+              </a>
+          </li>
+      @endif
 <!-- Will enable the sidebar menus when required -->
 <!--
       <li class="nav-item mt-2">

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InfoUserController;
@@ -35,6 +36,9 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
 		return view('dashboard');
 	})->name('dashboard');
 
+    // In-session password change for admins (modal-based UI; only POST endpoint needed)
+    Route::post('change-password', [ChangePasswordController::class, 'updateInSession'])->name('password.change.update');
+
 //	Route::get('billing', function () {
 //		return view('billing');
 //	})->name('billing');
@@ -66,6 +70,11 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
 //	Route::get('static-sign-up', function () {
 //		return view('static-sign-up');
 //	})->name('sign-up');
+
+//    // User profile management (admin-only)
+//    Route::get('/user-profile', [InfoUserController::class, 'create']);
+//    Route::post('/user-profile', [InfoUserController::class, 'store']);
+
 
     // Playbook admin management
     Route::prefix('playbooks')->group(function () {
@@ -101,9 +110,15 @@ Route::prefix('admins')->middleware('auth:admin')->group(function () {
     Route::post('interviews/{id}/toggle-feature', [InterviewController::class, 'toggleFeature']);
     Route::delete('interviews/{id}', [InterviewController::class, 'destroy']);
 
-	// User profile management (admin-only)
-	Route::get('/user-profile', [InfoUserController::class, 'create']);
-	Route::post('/user-profile', [InfoUserController::class, 'store']);
+    // Sub-admins management (super admin only)
+    Route::middleware('super-admin')->prefix('admins')->group(function () {
+        Route::get('/', [AdminUserController::class, 'index']);
+        Route::get('/create-modal', [AdminUserController::class, 'create']);
+        Route::get('/{id}/edit-modal', [AdminUserController::class, 'edit']);
+        Route::post('/', [AdminUserController::class, 'store']);
+        Route::put('/{id}', [AdminUserController::class, 'update']);
+        Route::delete('/{id}', [AdminUserController::class, 'destroy']);
+    });
 
 	// Logout (support POST and GET for compatibility)
 	Route::post('/logout', [SessionsController::class, 'destroy']);

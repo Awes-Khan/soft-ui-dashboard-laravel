@@ -19,6 +19,7 @@ class Admin extends Authenticatable
         'name',
         'email',
         'password',
+        'role', // super_admin, admin
     ];
 
     /**
@@ -30,5 +31,10 @@ class Admin extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    public function isSuperAdmin(): bool
+    {
+        return ($this->role ?? 'admin') === 'super_admin';
+    }
 }
 
