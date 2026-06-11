@@ -44,39 +44,39 @@ class InterviewController extends Controller
         $q = $request->query('q');
         $filter = $request->query('filter'); // 'active' | 'featured' | null
 
-        // Load all interviews. For large data sets, consider pagination and DB filtering.
-        $interviews = Interview::all();
+        // Build a database query so we can paginate results instead of loading all into memory.
+        $query = Interview::query();
 
-        // Basic text search (case-insensitive) on title, name, designation.
+        // Basic text search on title, name, designation (DB-level)
         if (!empty($q)) {
-            $qLower = Str::lower($q);
-            $interviews = $interviews->filter(function ($item) use ($qLower) {
-                return Str::contains(Str::lower($item->title ?? ''), $qLower)
-                    || Str::contains(Str::lower($item->name ?? ''), $qLower)
-                    || Str::contains(Str::lower($item->designation ?? ''), $qLower);
+            $like = '%' . $q . '%';
+            $query->where(function ($sub) use ($like) {
+                $sub->where('title', 'like', $like)
+                    ->orWhere('name', 'like', $like)
+                    ->orWhere('designation', 'like', $like);
             });
         }
 
         // Filter by active or featured if requested
         if ($filter === 'active') {
-            $interviews = $interviews->filter(fn($it) => (bool) $it->is_active);
+            $query->where('is_active', true);
         } elseif ($filter === 'featured') {
-            $interviews = $interviews->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home']);
+            // Eloquent supports JSON arrow operator for -> access
+            $query->where('meta->featured_home', true);
         }
 
-        // Sort: prefer meta.sort_order, then meta.featured_order, then newest first
-        $interviews = $interviews->sortBy(function ($it) {
-            $meta = is_array($it->meta) ? $it->meta : [];
-            if (isset($meta['sort_order'])) return intval($meta['sort_order']);
-            if (isset($meta['featured_order'])) return intval($meta['featured_order']);
-            return -strtotime($it->created_at); // newest first
-        });
+        // Default ordering: newest first. You can adjust to include JSON meta ordering if desired.
+        $query->orderByDesc('created_at');
 
-        // Count featured items for UI badge
-        $featuredCount = $interviews->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
+        // Paginate — 10 per page (adjustable)
+        $perPage = 10;
+        $interviews = $query->paginate($perPage)->withQueryString();
+
+        // Count featured items for UI badge (global count)
+        $featuredCount = Interview::where('meta->featured_home', true)->count();
 
         return view('admin.interviews.index', [
-            'interviews' => $interviews->values(),
+            'interviews' => $interviews,
             'q' => $q,
             'filter' => $filter,
             'featuredCount' => $featuredCount,
@@ -97,7 +97,8 @@ class InterviewController extends Controller
         $maxSort = Interview::all()->map(fn($it) => isset($it->meta['sort_order']) ? intval($it->meta['sort_order']) : 0)->max();
         $nextSortOrder = $maxSort ? $maxSort + 1 : 1;
 
-        return view('admin.interviews.create', compact('nextFeaturedOrder', 'nextSortOrder'));
+        $featuredCount = Interview::where('meta->featured_home', true)->count();
+        return view('admin.interviews.create', compact('nextFeaturedOrder', 'nextSortOrder', 'featuredCount'));
     }
 
     /**
@@ -207,7 +208,8 @@ class InterviewController extends Controller
         $maxSort = Interview::all()->map(fn($it) => isset($it->meta['sort_order']) ? intval($it->meta['sort_order']) : 0)->max();
         $nextSortOrder = $maxSort ? $maxSort + 1 : 1;
 
-        return view('admin.interviews.edit', compact('interview', 'nextFeaturedOrder', 'nextSortOrder'));
+        $featuredCount = Interview::where('meta->featured_home', true)->count();
+        return view('admin.interviews.edit', compact('interview', 'nextFeaturedOrder', 'nextSortOrder', 'featuredCount'));
     }
 
     /**
@@ -260,8 +262,6 @@ class InterviewController extends Controller
             $meta['vertical_thumbnail'] = $vpath;
         }
         $incomingMeta = $data['meta'] ?? [];
-        $meta = array_merge($meta, is_array($incomingMeta) ? $incomingMeta : []);
-        $data['meta'] = $meta;
 
         // slug handling: if empty, regenerate; ensure unique(not counting current)
         $slug = $data['slug'] ?? null;
@@ -278,10 +278,17 @@ class InterviewController extends Controller
         $data['is_active'] = $request->has('is_active') ? true : false;
 
         // merge meta arrays carefully
-        $meta = is_array($interview->meta) ? $interview->meta : [];
+        $existingMeta = is_array($interview->meta) ? $interview->meta : [];
         $incomingMeta = $data['meta'] ?? [];
-        $meta = array_merge($meta, is_array($incomingMeta) ? $incomingMeta : []);
-        $data['meta'] = $meta;
+        $finalMeta = array_merge($existingMeta, is_array($incomingMeta) ? $incomingMeta : []);
+        // interpret featured checkbox: present -> true, absent -> false
+        if ($request->has('meta.featured_home')) {
+            $finalMeta['featured_home'] = true;
+        } else {
+            $finalMeta['featured_home'] = false;
+            if (isset($finalMeta['featured_order'])) unset($finalMeta['featured_order']);
+        }
+        $data['meta'] = $finalMeta;
 
         // If featured is newly enabled here and no featured_order given, assign next available
         $wasFeatured = isset($interview->meta['featured_home']) && $interview->meta['featured_home'];
@@ -304,11 +311,13 @@ class InterviewController extends Controller
             }
         }
 
-        // If featured was removed, ensure we remove featured_order and resequence after update
+        // If featured was removed, call toggleFeature to properly unfeature and resequence immediately
         $shouldResequenceAfter = false;
         if (!$willBeFeatured && $wasFeatured) {
             if (isset($data['meta']['featured_order'])) unset($data['meta']['featured_order']);
-            $shouldResequenceAfter = true;
+            // call toggleFeature to unset featured flag and resequence
+            try { $this->toggleFeature($request, $interview->id); } catch (\Exception $e) { /* ignore, will resequence below */ }
+            $shouldResequenceAfter = false;
         }
 
         // If no sort_order provided, default to next highest sort_order
@@ -385,9 +394,12 @@ class InterviewController extends Controller
 
         // Enabling: check current count to enforce max 7
         // Only allow enabling featured when the interview is active
+
         if (empty($interview->is_active)) {
             return response()->json(['ok' => false, 'message' => 'Interview must be active to be featured'], 422);
         }
+
+        // Enforce max featured limit
         $currentFeatured = Interview::all()->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])->count();
         // If currently there are no featured items, clear any stale featured_order values so ordering starts fresh
         if ($currentFeatured === 0) {
@@ -403,11 +415,20 @@ class InterviewController extends Controller
         $meta['featured_order'] = $currentFeatured + 1;
         $interview->meta = $meta;
         $interview->save();
+//<<<<<<< Updated upstream
         // resequence and update section meta
         $this->resequenceFeatured();
         // Invalidate homepage cache so API returns fresh content
         try { Cache::forget('homepage:v1'); } catch (\Exception $e) { /* ignore cache errors */ }
         return response()->json(['ok' => true, 'featured' => true, 'order' => $meta['featured_order']]);
+//=======
+//
+//        // Ensure contiguous ordering
+//        $this->resequenceFeatured();
+//
+//        $interview->refresh();
+//        return response()->json(['ok' => true, 'featured' => true, 'order' => $interview->featuredOrder()]);
+//>>>>>>> Stashed changes
     }
 
     /**
@@ -426,14 +447,21 @@ class InterviewController extends Controller
      */
     protected function resequenceFeatured()
     {
+        // Collect currently flagged featured items and sort by existing order (or created_at fallback)
         $featured = Interview::all()
             ->filter(fn($it) => isset($it->meta['featured_home']) && $it->meta['featured_home'])
-            ->sortBy(fn($it) => isset($it->meta['featured_order']) ? intval($it->meta['featured_order']) : 0)
+            ->sortBy(function($it){
+                $meta = is_array($it->meta) ? $it->meta : [];
+                if (isset($meta['featured_order'])) return intval($meta['featured_order']);
+                return strtotime($it->created_at);
+            })
             ->values();
 
+        // Reassign contiguous orders for all featured items
         foreach ($featured as $index => $item) {
             $meta = is_array($item->meta) ? $item->meta : [];
-            $meta['featured_order'] = $index + 1; // 1-based
+            $meta['featured_home'] = true;
+            $meta['featured_order'] = $index + 1;
             $item->meta = $meta;
             $item->save();
         }

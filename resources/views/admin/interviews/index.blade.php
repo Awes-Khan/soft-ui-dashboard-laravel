@@ -4,31 +4,27 @@
 
   <main class="main-content position-relative max-height-vh-100 h-100 mt-1 border-radius-lg ">
     <div class="container-fluid py-4">
+      <div id="page-loader" style="display:none;position:fixed;inset:0;z-index:1050;align-items:center;justify-content:center;background:rgba(255,255,255,0.8)">
+        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+      </div>
   <!-- Page header -->
   <div class="row mb-3">
-    <div class="col-12 d-flex justify-content-between align-items-center">
+    <div class="col-12 d-flex justify-content-start align-items-center">
       <h4 class="mb-0">Interviews Management</h4>
-      <div>
-        <a href="/admins/interviews/create" class="btn btn-sm btn-primary">Add Interview</a>
-      </div>
     </div>
   </div>
 
   <!-- Controls: search / filter / manage featured -->
   <div class="row mb-3">
-    <div class="col-md-8">
-      <form method="get" class="d-flex">
-        <input name="q" value="{{ $q ?? '' }}" class="form-control form-control-sm me-2" placeholder="Search title, speaker, designation" />
-        <select name="filter" class="form-control form-control-sm me-2">
-          <option value="">All</option>
-          <option value="active" {{ (isset($filter) && $filter === 'active') ? 'selected' : '' }}>Active</option>
-          <option value="featured" {{ (isset($filter) && $filter === 'featured') ? 'selected' : '' }}>Featured</option>
-        </select>
-        <button class="btn btn-sm btn-secondary">Search</button>
-      </form>
+    <div class="col-md-8 d-flex align-items-center">
+      <div class="btn-group btn-group-sm" role="group" aria-label="Filter">
+        <a href="{{ request()->url() }}" class="btn btn-sm {{ empty($filter) ? 'btn-primary' : 'btn-outline-primary' }}">All</a>
+        <a href="{{ request()->fullUrlWithQuery(['filter' => 'active']) }}" class="btn btn-sm {{ (isset($filter) && $filter === 'active') ? 'btn-primary' : 'btn-outline-primary' }}">Active</a>
+        <a href="{{ request()->fullUrlWithQuery(['filter' => 'featured']) }}" class="btn btn-sm {{ (isset($filter) && $filter === 'featured') ? 'btn-primary' : 'btn-outline-primary' }}">Featured</a>
+      </div>
     </div>
     <div class="col-md-4 text-end">
-      <a href="#" class="btn btn-sm btn-outline-info">Manage Featured Top Six ({{ $featuredCount }})</a>
+      <a href="/admins/interviews/create" class="btn btn-sm bg-gradient-dark">Add Interview</a>
     </div>
   </div>
 
@@ -99,8 +95,15 @@
         <div class="alert alert-info">No interviews found.</div>
       </div>
     @endforelse
-  </div>
-</div>
+    </div>
+
+    @if($interviews instanceof \Illuminate\Pagination\LengthAwarePaginator && $interviews->hasPages())
+      <div class="row">
+        <div class="col-12 d-flex justify-content-center mt-3">
+          {!! $interviews->appends(request()->query())->links('pagination::bootstrap-4') !!}
+        </div>
+      </div>
+    @endif
 
   </main>
 
@@ -129,13 +132,19 @@
     filter: brightness(0.95);
   }
 </style>
-<script>
+  <script>
+  function showLoader(){const l=document.getElementById('page-loader'); if(l) l.style.display='flex'}
+  function hideLoader(){const l=document.getElementById('page-loader'); if(l) l.style.display='none'}
+
   // Small helper for fetch with CSRF header
   async function csrfFetch(url, options = {}){
+    showLoader();
     options.headers = Object.assign({'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json'}, options.headers || {});
-    const res = await fetch(url, options);
-    if (!res.ok) throw res;
-    return res.json();
+    try{
+      const res = await fetch(url, options);
+      if (!res.ok) throw res;
+      return await res.json();
+    }catch(e){ hideLoader(); throw e; }
   }
 
   async function toggleActive(id){
@@ -151,7 +160,7 @@
   async function toggleFeature(id){
     try{
       const res = await csrfFetch(`/admins/interviews/${id}/toggle-feature`, {method: 'POST'});
-      if (!res.ok) { alert(res.message || 'Unable to toggle feature'); return; }
+      if (!res.ok) { alert(res.message || 'Unable to toggle feature'); hideLoader(); return; }
       location.reload();
     } catch(e){
       try { const j = await e.json(); alert(j.message || 'Unable to toggle feature'); } catch(_) { alert('Unable to toggle feature'); }
@@ -168,6 +177,13 @@
       alert('Unable to delete interview');
     }
   }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    const f=document.getElementById('interviewsSearchForm'); if(f) f.addEventListener('submit', showLoader);
+    document.addEventListener('click', function(e){
+      const a=e.target.closest('a'); if(!a) return; if(a.closest('.pagination')) showLoader();
+    });
+  });
 </script>
 @endpush
 

@@ -55,15 +55,15 @@
                       <input type="file" name="thumbnail" class="form-control resource-file-input @error('thumbnail') is-invalid @enderror" accept="image/*" />
                       <div class="form-text text-xs text-muted">Recommended size: 800x450</div>
                       @error('thumbnail')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                      <img src="{{ !empty(old('thumbnail')) ? old('thumbnail') : '' }}" class="resource-bg-img mt-2 border-radius-lg {{ empty(old('thumbnail')) ? 'd-none' : '' }}" style="max-width:200px;" />
+                      <img src="{{ !empty(old('thumbnail')) ? old('thumbnail') : '' }}" alt="thumbnail" class="resource-bg-img mt-2 border-radius-lg {{ empty(old('thumbnail')) ? 'd-none' : '' }}" style="max-width:200px;" />
                     </div>
 
-                    <div class="mb-3 preview-wrapper">
+                    <div id="meta_vertical_wrapper" class="mb-3 preview-wrapper d-none">
                       <label class="form-label">Vertical Thumbnail (for homepage)</label>
-                      <input type="file" name="vertical_thumbnail" class="form-control resource-file-input @error('vertical_thumbnail') is-invalid @enderror" accept="image/*" />
-                      <div class="form-text text-xs text-muted">Vertical image used on homepage cards (stored in meta)</div>
+                      <input type="file" id="meta_vertical_thumbnail" name="vertical_thumbnail" class="form-control resource-file-input @error('vertical_thumbnail') is-invalid @enderror" accept="image/*" />
+                      <div class="form-text text-xs text-muted">Vertical image used on homepage cards </div>
                       @error('vertical_thumbnail')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                      <img src="" class="resource-bg-img mt-2 border-radius-lg d-none" style="max-width:120px;" />
+                      <img id="meta_vertical_preview" src="" alt="vertical thumbnail" class="resource-bg-img mt-2 border-radius-lg d-none" style="max-width:120px;" />
                     </div>
 
                     <div class="mb-3 form-check">
@@ -91,17 +91,18 @@
                   <div class="col-md-3">
                     <div class="mb-3">
                       <label class="form-label">Featured for Home</label>
-                      <div class="form-check">
-                        <input type="checkbox" name="meta[featured_home]" value="1" class="form-check-input" id="meta_featured_home" {{ old('meta.featured_home') ? 'checked' : '' }}>
-                        <label class="form-check-label" for="meta_featured_home">Yes</label>
-                      </div>
+                        @php $canFeature = ($featuredCount ?? 0) <= (int)config('settings.max_featured_interviews', 6); @endphp
+                        <div class="form-check" id="meta_featured_wrapper">
+                          <input type="checkbox" name="meta[featured_home]" value="1" class="form-check-input" id="meta_featured_home" {{ old('meta.featured_home') ? 'checked' : '' }} {{ $canFeature ? '' : 'disabled' }} title="{{ $canFeature ? '' : 'Maximum featured interviews reached' }}">
+                          <label class="form-check-label" for="meta_featured_home">Yes</label>
+                        </div>
                     </div>
                   </div>
 
                   <div class="col-md-3">
                     <div class="mb-3">
                       <label class="form-label">Featured Order</label>
-                      <input name="meta[featured_order]" type="number" class="form-control" value="{{ old('meta.featured_order', $nextFeaturedOrder ?? '') }}">
+                      <input name="meta[featured_order]" type="number" class="form-control" id="meta_featured_order" value="{{ old('meta.featured_order', $nextFeaturedOrder ?? '') }}" {{ old('meta.featured_home') ? '' : 'disabled' }}>
                     </div>
                   </div>
 
@@ -148,6 +149,22 @@ document.addEventListener('DOMContentLoaded', function(){
     });
     editor.init();
   } catch(e) { console.warn(e); }
+});
+// toggle featured order and vertical thumbnail enable/disable
+document.addEventListener('DOMContentLoaded', function(){
+  var chk = document.getElementById('meta_featured_home');
+  var order = document.getElementById('meta_featured_order');
+  var vinput = document.getElementById('meta_vertical_thumbnail');
+  if(!chk || !order) return;
+  function sync(){
+    var disabled = !chk.checked;
+    order.disabled = disabled;
+    if(vinput) vinput.disabled = disabled;
+    var vwrap = document.getElementById('meta_vertical_wrapper');
+    if(vwrap) { if(disabled) vwrap.classList.add('d-none'); else vwrap.classList.remove('d-none'); }
+  }
+  chk.addEventListener('change', sync);
+  sync();
 });
 </script>
 @endpush

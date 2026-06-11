@@ -63,22 +63,22 @@
                       <div class="form-text text-xs text-muted">Recommended size: 800x450</div>
                       @error('thumbnail')<div class="invalid-feedback">{{ $message }}</div>@enderror
 
-                      @if(!empty($interview->thumbnail))
-                        <img src="{{ media_url($interview->thumbnail) }}" class="resource-bg-img mt-2 border-radius-lg" style="max-width:200px;" />
+                        @if(!empty($interview->thumbnail))
+                        <img src="{{ media_url($interview->thumbnail) }}" alt="thumbnail" class="resource-bg-img mt-2 border-radius-lg" style="max-width:200px;" />
                       @else
-                        <img src="" class="resource-bg-img mt-2 border-radius-lg d-none" style="max-width:200px;" />
+                        <img src="" alt="thumbnail" class="resource-bg-img mt-2 border-radius-lg d-none" style="max-width:200px;" />
                       @endif
                     </div>
 
                     <div class="mb-3 preview-wrapper">
                       <label class="form-label">Vertical Thumbnail (for homepage)</label>
-                      <input type="file" name="vertical_thumbnail" class="form-control resource-file-input @error('vertical_thumbnail') is-invalid @enderror" accept="image/*" />
+                      <input type="file" id="meta_vertical_thumbnail" name="vertical_thumbnail" class="form-control resource-file-input @error('vertical_thumbnail') is-invalid @enderror" accept="image/*" />
                       <div class="form-text text-xs text-muted">Vertical image used on homepage cards (stored in meta)</div>
                       @error('vertical_thumbnail')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                      @if(!empty($meta['vertical_thumbnail']))
-                        <img src="{{ media_url($meta['vertical_thumbnail']) }}" class="resource-bg-img mt-2 border-radius-lg" style="max-width:120px;" />
+                        @if(!empty($meta['vertical_thumbnail']))
+                        <img id="meta_vertical_preview" src="{{ media_url($meta['vertical_thumbnail']) }}" alt="vertical thumbnail" class="resource-bg-img mt-2 border-radius-lg" style="max-width:120px;" />
                       @else
-                        <img src="" class="resource-bg-img mt-2 border-radius-lg d-none" style="max-width:120px;" />
+                        <img id="meta_vertical_preview" src="" alt="vertical thumbnail" class="resource-bg-img mt-2 border-radius-lg d-none" style="max-width:120px;" />
                       @endif
                     </div>
 
@@ -108,7 +108,8 @@
                     <div class="mb-3">
                       <label class="form-label">Featured for Home</label>
                       <div class="form-check">
-                        <input type="checkbox" name="meta[featured_home]" value="1" class="form-check-input" id="meta_featured_home" {{ old('meta.featured_home', $meta['featured_home'] ?? false) ? 'checked' : '' }}>
+                        @php $currentFeatured = isset($meta['featured_home']) && $meta['featured_home']; $canFeature = (isset($featuredCount) ? $featuredCount : 0) <= (int)config('settings.max_featured_interviews', 6); @endphp
+                        <input type="checkbox" name="meta[featured_home]" value="1" class="form-check-input" id="meta_featured_home" {{ old('meta.featured_home', $currentFeatured) ? 'checked' : '' }} {{ ($currentFeatured || $canFeature) ? '' : 'disabled' }} title="{{ ($currentFeatured || $canFeature) ? '' : 'Maximum featured interviews reached' }}">
                         <label class="form-check-label" for="meta_featured_home">Yes</label>
                       </div>
                     </div>
@@ -117,7 +118,7 @@
                   <div class="col-md-3">
                     <div class="mb-3">
                       <label class="form-label">Featured Order</label>
-                      <input name="meta[featured_order]" type="number" class="form-control" value="{{ old('meta.featured_order', $meta['featured_order'] ?? $nextFeaturedOrder ?? '') }}">
+                      <input name="meta[featured_order]" type="number" class="form-control" id="meta_featured_order" value="{{ old('meta.featured_order', $meta['featured_order'] ?? $nextFeaturedOrder ?? '') }}" {{ old('meta.featured_home', $currentFeatured) ? '' : 'disabled' }}>
                     </div>
                   </div>
 
@@ -163,6 +164,22 @@ document.addEventListener('DOMContentLoaded', function(){
     });
     editor.init();
   } catch(e){ console.warn(e); }
+});
+// toggle featured order enable/disable
+document.addEventListener('DOMContentLoaded', function(){
+  var chk = document.getElementById('meta_featured_home');
+  var order = document.getElementById('meta_featured_order');
+  var vinput = document.getElementById('meta_vertical_thumbnail');
+  var vpreview = document.getElementById('meta_vertical_preview');
+  if(!chk || !order) return;
+  function sync(){
+    var disabled = !chk.checked;
+    order.disabled = disabled;
+    if(vinput) vinput.disabled = disabled;
+    if(vpreview) { if(disabled) vpreview.classList.add('d-none'); else vpreview.classList.remove('d-none'); }
+  }
+  chk.addEventListener('change', sync);
+  sync();
 });
 </script>
 @endpush

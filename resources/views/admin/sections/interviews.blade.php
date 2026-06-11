@@ -117,7 +117,10 @@
 									<div class="fw-600">{{ $iv->title }}</div>
 									<div class="text-xs text-secondary">{{ $iv->speaker_name ?? '' }}</div>
 								  </div>
-								  <div class="ms-auto text-xs text-secondary">{{ $isSelected ? 'Selected' : 'Click to add' }}</div>
+								  <div class="ms-auto">
+									@php $selectedCount = count($selectedIds); $maxFeatured = (int)config('settings.max_featured_interviews', 6); @endphp
+									<button type="button" class="btn btn-plain btn-sm select-toggle" data-id="{{ $iv->id }}" onclick="toggleFeatureAjax({{ $iv->id }})" {{ (!$isSelected && $selectedCount >= $maxFeatured) ? 'disabled' : '' }}>{{ $isSelected ? 'Selected' : 'Click to add' }}</button>
+								  </div>
 								</div>
 							  </div>
 							@endforeach
@@ -131,8 +134,9 @@
 						  @foreach($selectedIds as $sid)
 							@php $item = $interviews->firstWhere('id', $sid); @endphp
 							@if($item)
-							  <div class="card p-2 mb-2 d-flex align-items-center selected-item" data-id="{{ $item->id }}" draggable="false">
+							  <div class="card p-2 mb-2 d-flex align-items-center selected-item" data-id="{{ $item->id }}" draggable="true">
 								<div class="d-flex align-items-center w-100">
+								  <div class="drag-handle me-2" title="Drag to reorder" style="cursor:grab;user-select:none">&#x2630;</div>
 								  <div style="width:56px;height:56px;flex-shrink:0;">
 									@if(!empty($item->thumbnail))
 									  <img src="{{ media_url($item->thumbnail) }}" alt="thumb" class="img-fluid border-radius-lg" style="max-height:56px;" />
@@ -145,6 +149,7 @@
 									<div class="text-xs text-secondary">{{ $item->speaker_name ?? '' }}</div>
 								  </div>
 								  <div class="ms-auto d-flex align-items-center gap-2">
+									<button type="button" class="btn btn-plain btn-sm select-toggle" data-id="{{ $item->id }}" onclick="toggleFeatureAjax({{ $item->id }})">Selected</button>
 									<button type="button" class="btn btn-sm btn-outline-danger remove-selected d-none">Remove</button>
 								  </div>
 								</div>
@@ -175,13 +180,21 @@
 
   <script src="{{ asset('js/admin-sections.js') }}"></script>
   <script>
-	document.addEventListener('DOMContentLoaded', function () {
+		  document.addEventListener('DOMContentLoaded', function () {
+		  // small style for drag handle
+		  var s = document.createElement('style'); s.innerHTML = '.drag-handle{font-size:18px;color:#6c757d;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:4px;margin-right:6px} .selected-item.dragging{opacity:0.7} .btn-plain{background:transparent;border:none;padding:0.25rem 0.5rem;color:#6c757d} .btn-plain[disabled]{opacity:.5;cursor:not-allowed}'; document.head.appendChild(s);
+		  // loader overlay
+		  var loaderEl = document.createElement('div'); loaderEl.id='page-loader'; loaderEl.style.cssText='display:none;position:fixed;inset:0;z-index:1050;align-items:center;justify-content:center;background:rgba(255,255,255,0.8)'; loaderEl.innerHTML='<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>'; document.body.appendChild(loaderEl);
+		  function showLoader(){var l=document.getElementById('page-loader'); if(l) l.style.display='flex'}
+		  function hideLoader(){var l=document.getElementById('page-loader'); if(l) l.style.display='none'}
+								  async function toggleFeatureAjax(id){ if(!id) return; if(document.getElementById('interviews-actions').classList.contains('d-none')) return; try{ showLoader(); var res = await fetch('/admins/interviews/'+id+'/toggle-feature',{method:'POST',headers:{'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json'}}); if(!res.ok){ try{ var j=await res.json(); alert(j.message||'Error'); }catch(_){ alert('Error'); } hideLoader(); return; } location.reload(); }catch(err){ hideLoader(); alert('Unable to toggle feature'); } }
 	  var form = document.getElementById('interviews-form'); if (!form) return;
 	  var editBtn = document.getElementById('interviews-edit-btn');
 	  var cancelBtn = document.getElementById('interviews-cancel-btn');
 	  var actions = document.getElementById('interviews-actions');
 	  var availableList = document.getElementById('available-list');
 	  var selectedList = document.getElementById('featured-selected');
+	  var maxFeatured = {{ (int)config('settings.max_featured_interviews', 6) }};
 
 	  // initialize SectionEditor to handle common edit/cancel behavior and snapshot
 	  var editor = new SectionEditor({
@@ -205,24 +218,28 @@
 		if (selectedList.querySelector('[data-id="' + id + '"]')) return;
 
 		var clone = avEl.cloneNode(true);
+		// remove available toggle from clone if present
+		var existingToggle = clone.querySelector('.select-toggle'); if (existingToggle) existingToggle.remove();
 		clone.classList.remove('available-item'); clone.classList.add('selected-item'); clone.classList.remove('opacity-50');
 		clone.style.cursor = 'grab'; clone.setAttribute('draggable', 'true');
 
 		var removeBtn = document.createElement('button'); removeBtn.type='button'; removeBtn.className='btn btn-sm btn-outline-danger remove-selected'; removeBtn.textContent='Remove';
 		removeBtn.classList.remove('d-none');
+		var selectBtn = document.createElement('button'); selectBtn.type='button'; selectBtn.className='btn btn-plain btn-sm select-toggle'; selectBtn.textContent='Selected'; selectBtn.setAttribute('data-id', id);
 		var input = document.createElement('input'); input.type = 'hidden'; input.name = 'meta[featured_interviews][]'; input.value = id;
-		var msAuto = clone.querySelector('.ms-auto'); if (msAuto) msAuto.prepend(removeBtn);
+		var msAuto = clone.querySelector('.ms-auto'); if (msAuto) { msAuto.prepend(removeBtn); msAuto.prepend(selectBtn); }
 		clone.appendChild(input);
 
 		selectedList.appendChild(clone);
 		avEl.classList.add('opacity-50');
-		bindSelectedInteractions();
+		bindSelectedInteractions(); bindSelectToggles();
 	  }
 
 	  function removeSelected(el) { var id = el.getAttribute('data-id'); var avail = availableList.querySelector('[data-id="' + id + '"]'); if (avail) avail.classList.remove('opacity-50'); el.parentNode.removeChild(el); }
 
-	  function bindAvailable() { var items = availableList.querySelectorAll('.available-item'); items.forEach(function (it) { it.removeEventListener('click', availableClick); it.addEventListener('click', availableClick); }); }
-	  function availableClick(e) { if (document.getElementById('interviews-actions').classList.contains('d-none')) return; addToSelected(e.currentTarget); }
+	  function bindAvailable() { var items = availableList.querySelectorAll('.available-item'); items.forEach(function (it) { /* cards inert; use button */ }); }
+	  function bindSelectToggles(){ /* delegated via availableList click handler */ }
+	  async function selectToggleClick(e){ if(document.getElementById('interviews-actions').classList.contains('d-none')) return; var btn=e.currentTarget; var id=btn.getAttribute('data-id'); if(!id) return; try{ showLoader(); var res = await fetch('/admins/interviews/'+id+'/toggle-feature', {method:'POST', headers: {'X-CSRF-TOKEN':'{{ csrf_token() }}','Accept':'application/json'}}); if(!res.ok){ try{ var j=await res.json(); alert(j.message||'Error'); }catch(_){ alert('Error'); } hideLoader(); return; } location.reload(); }catch(err){ hideLoader(); alert('Unable to toggle feature'); } }
 
 	  function bindSelectedInteractions() {
 		var items = selectedList.querySelectorAll('.selected-item');
@@ -243,6 +260,7 @@
 	  if (editBtn) editBtn.addEventListener('click', function () { setTimeout(function(){ bindAvailable(); bindSelectedInteractions(); }, 50); });
 	  if (cancelBtn) cancelBtn.addEventListener('click', function () { setTimeout(function(){ bindAvailable(); bindSelectedInteractions(); }, 50); });
 
+// <<<<<<< Updated upstream
 	  // init increment/decrement buttons
 	  var incr = document.getElementById('max-featured-incr');
 	  var decr = document.getElementById('max-featured-decr');
@@ -255,6 +273,11 @@
           if (!input) return; input.value = Math.max(1, (parseInt(input.value) || 1) - 1);
           input.dispatchEvent(new Event('input', { bubbles: true }));
       });
+// =======
+	  // delegate select-toggle clicks from availableList and selectedList
+	  [availableList, selectedList].forEach(function(container){ if(!container) return; container.addEventListener('click', function(ev){ var btn = ev.target.closest('.select-toggle'); if(!btn) return; if(document.getElementById('interviews-actions').classList.contains('d-none')) return; selectToggleClick({ currentTarget: btn }); }); });
+
+// >>>>>>> Stashed changes
 	  bindAvailable(); bindSelectedInteractions();
 	});
   </script>
